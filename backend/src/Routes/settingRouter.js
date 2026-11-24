@@ -18,12 +18,7 @@ settingRouter.post(
   postBusinessSettings,
 );
 
-settingRouter.get(
-  "/setting-information",
-  protect,
-  checkPermission("settings", "view"),
-  getBusinessSettings,
-);
+settingRouter.get("/setting-information", protect, getBusinessSettings);
 
 settingRouter.put(
   "/:id",

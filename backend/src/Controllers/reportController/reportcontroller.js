@@ -1129,6 +1129,7 @@ const getSotckReports = async (req, res) => {
     });
   }
 };
+
 const getPaymentReports = async (req, res) => {
   try {
     const { view = "all", partyType = "all", search = "" } = req.query;
@@ -1180,13 +1181,48 @@ const getPaymentReports = async (req, res) => {
       reportType = "supplierPayments";
     }
 
-    const filter = {};
+    const allRecords = await TransactionRecords.find({})
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .lean();
 
-    if (selectedPartyType !== "all") {
-      filter.partyType = selectedPartyType;
-    }
+    const customerBalances = new Map();
+    const supplierBalances = new Map();
 
-    const records = await TransactionRecords.find(filter).lean();
+    allRecords.forEach((record) => {
+      if (record.customer?.partyId) {
+        const id = record.customer.partyId.toString();
+
+        if (!customerBalances.has(id)) {
+          customerBalances.set(
+            id,
+            Number(record.customer.closingReceivable) || 0,
+          );
+        }
+      }
+
+      if (record.supplier?.partyId) {
+        const id = record.supplier.partyId.toString();
+
+        if (!supplierBalances.has(id)) {
+          supplierBalances.set(id, Number(record.supplier.closingPayable) || 0);
+        }
+      }
+    });
+
+    const totalReceivables = [...customerBalances.values()].reduce(
+      (total, amount) => total + amount,
+      0,
+    );
+
+    const totalPayables = [...supplierBalances.values()].reduce(
+      (total, amount) => total + amount,
+      0,
+    );
+
+    const records = allRecords.filter((record) => {
+      if (selectedPartyType === "all") return true;
+      return record.partyType === selectedPartyType;
+    });
 
     let data = [];
 
@@ -1215,22 +1251,32 @@ const getPaymentReports = async (req, res) => {
         parties.map((party) => [party._id.toString(), party.phone || ""]),
       );
 
-      data = records
-        .map((record) => {
-          const party = isCustomer ? record.customer : record.supplier;
+      const uniqueParties = new Map();
 
-          if (!party) return null;
+      records.forEach((record) => {
+        const party = isCustomer ? record.customer : record.supplier;
 
-          return {
-            partyId: party.partyId,
-            partyName: party.partyName,
-            phone: phoneMap.get(party.partyId.toString()) || "",
-            ...(isCustomer
-              ? { closingReceivable: party.closingReceivable || 0 }
-              : { closingPayable: party.closingPayable || 0 }),
-          };
-        })
-        .filter(Boolean);
+        if (!party?.partyId) return;
+
+        const id = party.partyId.toString();
+
+        if (uniqueParties.has(id)) return;
+
+        uniqueParties.set(id, {
+          partyId: party.partyId,
+          partyName: party.partyName,
+          phone: phoneMap.get(id) || "",
+          ...(isCustomer
+            ? {
+                closingReceivable: Number(party.closingReceivable) || 0,
+              }
+            : {
+                closingPayable: Number(party.closingPayable) || 0,
+              }),
+        });
+      });
+
+      data = [...uniqueParties.values()];
     } else {
       records.forEach((record) => {
         const party =
@@ -1315,6 +1361,7 @@ const getPaymentReports = async (req, res) => {
     }
 
     const totalHistory = data.length;
+
     const totalPages = limit === "all" ? 1 : Math.ceil(totalHistory / limit);
 
     const startIndex = (page - 1) * (limit === "all" ? totalHistory : limit);
@@ -1325,6 +1372,10 @@ const getPaymentReports = async (req, res) => {
     return res.status(200).json({
       success: true,
       reportType,
+      summary: {
+        totalReceivables,
+        totalPayables,
+      },
       data: paginatedData,
       pagination: {
         totalHistory,
@@ -1345,6 +1396,7 @@ const getPaymentReports = async (req, res) => {
     });
   }
 };
+
 module.exports = {
   getSalesReports,
   getPurchaseReports,

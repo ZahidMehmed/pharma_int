@@ -18,7 +18,11 @@ import { loginUser, clearAuthError } from "../../StoreAndHooks/AuthSlice";
 export default function AdminLogin() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
+  const { settings, error: settingsError } = useSelector(
+    (state) => state.businessSettings,
+  );
+  console.log("....", settings);
+  const business = settings?.businessDetails || {};
   const { loading, error, success, isAuthenticated } = useSelector(
     (state) => state.auth,
   );
@@ -53,12 +57,18 @@ export default function AdminLogin() {
       <header className="w-full px-6 lg:px-16 py-5 flex items-center justify-between border-b border-white/5 backdrop-blur-md relative z-10">
         <div className="flex items-center space-x-3 group cursor-pointer">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/30 transform group-hover:scale-105 transition-all duration-300">
-            <span className="text-white font-bold text-xl tracking-wider">
-              S
-            </span>
+            <div className="w-10 h-10 shrink-0 flex items-center justify-center">
+              {business.logo && (
+                <img
+                  src={business.logo}
+                  alt="Business logo"
+                  className="max-h-10 max-w-10 object-contain"
+                />
+              )}
+            </div>
           </div>
           <span className="text-2xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
-            ShopEase{" "}
+            HissabPro{" "}
             <span className="text-xs uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 ml-1 font-semibold tracking-wider">
               Admin Portal
             </span>
@@ -136,7 +146,7 @@ export default function AdminLogin() {
 
                 {error && (
                   <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-300 text-sm">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-400" />
+                    <AlertCircle className="w-4 h-4 text-rose-400" />
                     <span>{error}</span>
                   </div>
                 )}

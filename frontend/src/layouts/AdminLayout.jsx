@@ -11,10 +11,8 @@ export default function AdminLayout() {
   const [hideHeader, setHideHeader] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-
   const lastScrollY = useRef(0);
   const settingsRequested = useRef(false);
-
   const dispatch = useDispatch();
   const navigate = useNavigate();
 

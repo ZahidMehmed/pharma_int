@@ -51,8 +51,8 @@ reportRouter.get(
 );
 reportRouter.get(
   "/payment-reports",
-  protect,
-  checkPermission("reports", "view"),
+  // protect,
+  // checkPermission("reports", "view"),
   dateFilter("paymentDate"),
   getPaymentReports,
 );

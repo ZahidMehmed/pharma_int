@@ -15,6 +15,11 @@ import {
   X,
   Package2,
   Van,
+  ArrowLeftRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  TrendingUp,
+  Info,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -22,6 +27,7 @@ import {
   getSalesReports,
   getPurchaseReports,
   getExpenseReports,
+  getPaymentReports,
 } from "../../../StoreAndHooks/slices/reportSlice";
 import { getProducts } from "../../../StoreAndHooks/slices/productSlice";
 import { getSupplierList } from "../../../StoreAndHooks/slices/supplierSlice";
@@ -517,14 +523,20 @@ export default function Overview() {
   const salesSummary = salesReport.summary || {};
   const purchaseSummary = purchaseReport.summary || {};
   const expenseSummary = expenseReport.summary || {};
+  const paymentReport = reportState.paymentReports || {};
   const totalSale = Number(
     salesSummary.totalSales ?? salesSummary.netSales ?? 0,
   );
+
   const totalPurchase = Number(
     purchaseSummary.netPurchases ?? purchaseSummary.totalPurchases ?? 0,
   );
   const totalExpenses = Number(expenseSummary.totalExpenses || 0);
   const netRevenue = totalSale - totalPurchase - totalExpenses;
+
+  const totalReceivables = Number(paymentReport.summary?.totalReceivables || 0);
+  const totalPayables = Number(paymentReport.summary?.totalPayables || 0);
+
   const [showDateModal, setShowDateModal] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState("last-30-days");
   const [performanceType, setPerformanceType] = useState("daily");
@@ -602,6 +614,12 @@ export default function Overview() {
     dispatch(getSalesReports({ ...params, type: performanceType }));
     dispatch(getPurchaseReports(params));
     dispatch(getExpenseReports({ ...params, type: performanceType }));
+    dispatch(
+      getPaymentReports({
+        ...params,
+        view: "all",
+      }),
+    );
   }, [dispatch, dateRange, selectedPeriod, performanceType]);
 
   const handleOpenDateModal = () => {
@@ -698,14 +716,18 @@ export default function Overview() {
         </div>
 
         <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
-          <button className="flex w-full items-center justify-between rounded-xl bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 sm:w-auto">
-            <Download className="mr-2 h-4 w-4" />
-            Download
-          </button>
-          <button className="flex w-full items-center justify-between rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">
-            <Plus className="mr-2 h-4 w-4" />
-            New Sale
-          </button>
+          <NavLink style={{ textDecoration: "none" }} to={`/reports`}>
+            <button className="flex w-full items-center justify-between rounded-xl bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 sm:w-auto">
+              <Download className="mr-2 h-4 w-4" />
+              Download
+            </button>
+          </NavLink>
+          <NavLink to={`/sales-invoices`} style={{ textDecoration: "none" }}>
+            <button className="flex w-full items-center justify-between rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">
+              <Plus className="mr-2 h-4 w-4" />
+              New Sale
+            </button>
+          </NavLink>
         </div>
       </div>
 
@@ -936,7 +958,7 @@ export default function Overview() {
         {recordCount.map((stat, index) => (
           <div
             key={index + 1}
-            className="flex min-h-[96px] items-center justify-between rounded-xl border border-slate-200/70 bg-white p-3 shadow-sm"
+            className="flex  items-center justify-between rounded-xl border border-slate-200/70 bg-white p-3 shadow-sm"
           >
             <div className="flex items-center gap-2">
               <div className="mt-0.5 text-xl text-slate-400">{stat.icon}</div>
@@ -1036,67 +1058,100 @@ export default function Overview() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-6">
-          <div className="rounded-2xl border border-slate-200/70 bg-white shadow-sm sm:p-6">
+        <div className="flex flex-col ">
+          <div className="w-full  p-3 max-w-sm overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 mt-2 mb-2">
+              <div>
+                <h5 className="text-base font-semibold text-slate-800">
+                  Money to keep track of
+                </h5>
+                <p className="mt-1 text-xs text-slate-500">
+                  Closing balances at period end
+                </p>
+              </div>
+              <ArrowLeftRight size={17} className="text-slate-400" />
+            </div>
+
+            <div className="flex justify-around item-center border-b border-slate-100 ">
+              <ArrowDownLeft size={23} className="text-emerald-600" />
+              <div className=" flex items-center">
+                <p className="text-xs text-slate-500"> To receive</p>
+                <p className=" ms-3  text-slate-800">
+                  {currency} {formatAmount(totalReceivables)}
+                </p>
+              </div>
+              <TrendingUp size={17} className="text-emerald-600" />
+            </div>
+
+            <div className="flex  justify-around  item-center border-b border-slate-100 ">
+              <ArrowUpRight size={23} className="text-orange-500" />
+              <div className="flex items-center">
+                <p className="text-xs text-slate-500">To pay</p>
+                <p className="ms-3  text-slate-800">
+                  {currency} {formatAmount(totalPayables)}
+                </p>
+              </div>
+              <TrendingUp size={17} className="text-emerald-600" />
+            </div>
+            <p className="text-[10px] mt-2 ms-2 text-slate-500">
+              Balances include opening balances and earlier activity.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/70 bg-white shadow-sm sm:p-6 mt-3">
             <h2 className="mb-4 text-lg font-bold text-slate-900">
               Quick Actions
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
-              <button className="group flex flex-col items-center justify-center rounded-2xl border border-blue-100 bg-blue-50/50 p-4 transition hover:bg-blue-100/60">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20 transition-transform group-hover:scale-110">
-                  <Box className="h-5 w-5" />
-                </div>
-                <span className="mt-3 text-xs font-bold text-slate-800">
-                  Add Product
-                </span>
-              </button>
+              <NavLink
+                to={`/products`}
+                className="no-underline"
+                style={{ textDecoration: "none" }}
+              >
+                <button className="group flex flex-col items-center justify-center rounded-2xl border border-blue-100 bg-blue-50/50 p-4 transition hover:bg-blue-100/60">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20 transition-transform group-hover:scale-110">
+                    <Box className="h-5 w-5" />
+                  </div>
+                  <span className="mt-3 text-xs font-bold text-slate-800">
+                    Add Product
+                  </span>
+                </button>
+              </NavLink>
+              <NavLink style={{ textDecoration: "none" }} to={`/categories`}>
+                <button className="group flex flex-col items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 transition hover:bg-emerald-100/60">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20 transition-transform group-hover:scale-110">
+                    <Tag className="h-5 w-5" />
+                  </div>
+                  <span className="mt-3 text-xs font-bold text-slate-800">
+                    Add Category
+                  </span>
+                </button>
+              </NavLink>
 
-              <button className="group flex flex-col items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 transition hover:bg-emerald-100/60">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20 transition-transform group-hover:scale-110">
-                  <Tag className="h-5 w-5" />
-                </div>
-                <span className="mt-3 text-xs font-bold text-slate-800">
-                  Add Category
-                </span>
-              </button>
-
-              <button className="group flex flex-col items-center justify-center rounded-2xl border border-purple-100 bg-purple-50/50 p-4 transition hover:bg-purple-100/60">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 text-white shadow-md shadow-purple-500/20 transition-transform group-hover:scale-110">
-                  <Users className="h-5 w-5" />
-                </div>
-                <span className="mt-3 text-xs font-bold text-slate-800">
-                  Add User
-                </span>
-              </button>
-
-              <button className="group flex flex-col items-center justify-center rounded-2xl border border-rose-100 bg-rose-50/50 p-4 transition hover:bg-rose-100/60">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white shadow-md shadow-rose-500/20 transition-transform group-hover:scale-110">
-                  <ShoppingCart className="h-5 w-5" />
-                </div>
-                <span className="mt-3 text-xs font-bold text-slate-800">
-                  View All Orders
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-tr from-blue-900 via-indigo-900 to-blue-600 p-6 text-white shadow-lg">
-            <div className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-
-            <div className="relative z-10 flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-black">
-                  Your Store Is Running Smoothly!
-                </h3>
-                <p className="mt-2 max-w-[200px] text-xs leading-relaxed text-blue-100">
-                  Everything looks good. Keep up the great work!
-                </p>
-              </div>
-
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 shadow-inner backdrop-blur-md">
-                <ShoppingBag className="h-8 w-8 text-white" />
-              </div>
+              <NavLink style={{ textDecoration: "none" }} to={`/customers`}>
+                <button className="group flex flex-col items-center justify-center rounded-2xl border border-purple-100 bg-purple-50/50 p-4 transition hover:bg-purple-100/60">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 text-white shadow-md shadow-purple-500/20 transition-transform group-hover:scale-110">
+                    <Users className="h-5 w-5" />
+                  </div>
+                  <span className="mt-3 text-xs font-bold text-slate-800">
+                    Add Customer
+                  </span>
+                </button>
+              </NavLink>
+              <NavLink
+                style={{ textDecoration: "none" }}
+                to={`/sales-invoices`}
+              >
+                <button className="group flex flex-col items-center justify-center rounded-2xl border border-rose-100 bg-rose-50/50 p-4 transition hover:bg-rose-100/60">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white shadow-md shadow-rose-500/20 transition-transform group-hover:scale-110">
+                    <ShoppingCart className="h-5 w-5" />
+                  </div>
+                  <span className="mt-3 text-xs font-bold text-slate-800">
+                    View All Sales
+                  </span>
+                </button>
+              </NavLink>
             </div>
           </div>
         </div>
