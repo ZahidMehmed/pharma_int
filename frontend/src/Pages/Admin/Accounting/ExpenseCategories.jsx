@@ -299,7 +299,7 @@ export default function Categories() {
           </div>
 
           <div className="overflow-x-auto">
-            <div className="relative overflow-hidden">
+            <div className="relative overflow-auto">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50/70 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
                   <tr>

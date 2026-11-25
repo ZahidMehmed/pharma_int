@@ -1,6 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { Provider } from "react-redux";
-
+import "./assets/css/table.css";
 import { store } from "./StoreAndHooks/Store";
 import ErrorPopup from "./components/ErrorPopup";
 import AdminLogin from "./Pages/Auth/Adminlogin";

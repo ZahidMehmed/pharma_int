@@ -18,6 +18,7 @@ import {
   getStockMovementReports,
   getPaymentReports,
 } from "../../../StoreAndHooks/slices/reportSlice";
+import "../../../assets/css/table.css";
 import { getCustomerList } from "../../../StoreAndHooks/slices/customerSlice";
 import { getSupplierList } from "../../../StoreAndHooks/slices/supplierSlice";
 import { getSetting } from "../../../StoreAndHooks/slices/settingSlice";

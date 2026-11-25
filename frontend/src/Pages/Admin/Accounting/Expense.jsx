@@ -226,20 +226,20 @@ export default function Expenses() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-600 table-fixed">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full  text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-400 font-semibold text-[10px] uppercase border-b border-slate-100">
                 <tr>
-                  <th className="px-5 text-center py-3.5 whitespace-nowrap">
+                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
                     Date
                   </th>
-                  <th className="px-5 text-center py-3.5 whitespace-nowrap">
+                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
                     Amount
                   </th>
-                  <th className="px-5 text-center py-3.5 whitespace-nowrap">
+                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
                     Method
                   </th>
-                  <th className="px-5 text-center py-3.5 whitespace-nowrap">
+                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
                     Actions
                   </th>
                 </tr>
@@ -252,16 +252,16 @@ export default function Expenses() {
                       key={item._id}
                       className="hover:bg-slate-50 transition-colors duration-150"
                     >
-                      <td className="px-5 py-3.5 text-center font-medium whitespace-nowrap">
+                      <td className="px-3 sm:px-5 py-3.5 text-center font-medium whitespace-nowrap">
                         {item.date?.split("T")[0]}
                       </td>
-                      <td className="px-5 py-3.5 text-center font-semibold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 sm:px-5 py-3.5 text-center font-semibold text-slate-900 whitespace-nowrap">
                         {currency} {Number(item.amount).toLocaleString()}
                       </td>
-                      <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                      <td className="px-3 sm:px-5 py-3.5 text-center whitespace-nowrap">
                         {item.method}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-3 sm:px-5 py-3.5 whitespace-nowrap">
                         <div className="flex justify-center gap-2">
                           <button
                             onClick={() => handleView(item._id)}

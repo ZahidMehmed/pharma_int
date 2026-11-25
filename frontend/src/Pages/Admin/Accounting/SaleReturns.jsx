@@ -158,7 +158,8 @@ export default function SalesReturns() {
           </div>
 
           <NavLink
-            to="/dashboard/sales-invoices"
+            to="/sales-invoices"
+            style={{ textDecoration: "none" }}
             className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-sm transition-colors inline-flex items-center justify-center gap-2"
           >
             <RotateCcw size={15} />
