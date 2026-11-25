@@ -20,8 +20,8 @@ settingRouter.get("/setting-information", protect, getBusinessSettings);
 
 settingRouter.put(
   "/:id",
-  protect,
-  checkPermission("settings", "edit"),
+  // protect,
+  // checkPermission("settings", "edit"),
   uploadImage("logo"),
   activityLogger("Update", "Business Settings"),
   updateBusinessSettings,
