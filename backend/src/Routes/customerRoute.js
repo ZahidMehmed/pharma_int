@@ -2,7 +2,7 @@ const express = require("express");
 const customerRouter = express.Router();
 const protect = require("../MiddleWares/Autherization");
 const { dateFilter } = require("../MiddleWares/dateFilter");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 const activityLogger = require("../MiddleWares/activityLogger");
 const {
   createCustomer,
