@@ -7,6 +7,7 @@ import {
   ReceiptPoundSterling,
   Trash2,
 } from "lucide-react";
+import "../../../assets/css/table.css";
 import { useSearchParams } from "react-router-dom";
 import CustomerFormModal from "../Forms/CustomerForm";
 import ViewCustomerModal from "../viewModals/ViewCustomer";
@@ -267,7 +268,7 @@ export default function Customers() {
           </div>
 
           <div className="overflow-x-auto">
-            <div className="relative overflow-hidden">
+            <div className="relative overflow">
               <table className="w-full text-left text-xs p-3 text-slate-600">
                 <thead className="bg-slate-50/70 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
                   <tr>

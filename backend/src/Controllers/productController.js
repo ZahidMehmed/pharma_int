@@ -2,6 +2,7 @@ const Product = require("../ScheemaModals/productModal");
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
+const { deleteCloudinaryImage } = require("../MiddleWares/Multer"); // Apne middleware file ka exact naam likhein
 
 // Validate optional Category, Brand and Unit references
 const validateReferenceIds = (data) => {
@@ -73,7 +74,7 @@ const createProduct = async (req, res) => {
     const productData = { ...req.body };
 
     if (req.file) {
-      productData.image = `https://myhissabbackend.vercel.app/uploads/${req.file.filename}`;
+      productData.image = req.file.path;
     }
 
     delete productData.categoryName;
@@ -83,8 +84,6 @@ const createProduct = async (req, res) => {
     const referenceError = validateReferenceIds(productData);
 
     if (referenceError) {
-      removeUploadedFile(req.file?.path);
-
       return res.status(400).json({
         success: false,
         message: referenceError,
@@ -117,8 +116,6 @@ const createProduct = async (req, res) => {
       data: savedProduct,
     });
   } catch (error) {
-    removeUploadedFile(req.file?.path);
-
     if (error.name === "ValidationError") {
       const messages = Object.values(error.errors).map((err) => err.message);
 
@@ -134,15 +131,14 @@ const createProduct = async (req, res) => {
     });
   }
 };
-
 const updateProduct = async (req, res) => {
-  let newImagePath = null;
+  let newImageUrl = null;
 
   try {
     const { id } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      removeUploadedFile(req.file?.path);
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(400).json({
         success: false,
         message: "Invalid product ID",
@@ -152,7 +148,7 @@ const updateProduct = async (req, res) => {
     const existingProduct = await Product.findById(id);
 
     if (!existingProduct) {
-      removeUploadedFile(req.file?.path);
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(404).json({
         success: false,
         message: "Product not found",
@@ -169,7 +165,7 @@ const updateProduct = async (req, res) => {
     const referenceError = validateReferenceIds(updateData);
 
     if (referenceError) {
-      removeUploadedFile(req.file?.path);
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(400).json({
         success: false,
         message: referenceError,
@@ -179,8 +175,8 @@ const updateProduct = async (req, res) => {
     normalizeReferenceIds(updateData);
 
     if (req.file) {
-      newImagePath = req.file.path;
-      updateData.image = `https://myhissabbackend.vercel.app/uploads/${req.file.filename}`;
+      newImageUrl = req.file.path;
+      updateData.image = req.file.path;
     }
 
     if (updateData.openingStock !== undefined) {
@@ -191,7 +187,7 @@ const updateProduct = async (req, res) => {
         !Number.isFinite(newStock) ||
         newStock < 0
       ) {
-        removeUploadedFile(newImagePath);
+        if (newImageUrl) await deleteCloudinaryImage(newImageUrl);
         return res.status(400).json({
           success: false,
           message: "Invalid opening stock",
@@ -210,8 +206,13 @@ const updateProduct = async (req, res) => {
       },
     );
 
-    if (req.file && existingProduct.image) {
-      removeProductImage(existingProduct.image);
+    // Sirf is specific product ID ki purani image Cloudinary se delete karein:
+    if (
+      req.file &&
+      existingProduct.image &&
+      existingProduct.image !== newImageUrl
+    ) {
+      await deleteCloudinaryImage(existingProduct.image);
     }
 
     return res.status(200).json({
@@ -220,7 +221,9 @@ const updateProduct = async (req, res) => {
       data: updatedProduct,
     });
   } catch (error) {
-    removeUploadedFile(newImagePath || req.file?.path);
+    if (newImageUrl || req.file?.path) {
+      await deleteCloudinaryImage(newImageUrl || req.file.path);
+    }
 
     return res.status(400).json({
       success: false,
@@ -248,13 +251,10 @@ const deleteProduct = async (req, res) => {
         message: "Product not found",
       });
     }
-
-    // Delete product from database
     await Product.findByIdAndDelete(id);
 
-    // Delete associated image from uploads folder
     if (product.image) {
-      removeProductImage(product.image);
+      await deleteCloudinaryImage(product.image);
     }
 
     return res.status(200).json({

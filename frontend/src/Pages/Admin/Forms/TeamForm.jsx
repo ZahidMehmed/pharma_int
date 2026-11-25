@@ -268,20 +268,22 @@ export default function TeamMemberModal({
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
                 {roles.map((role) => (
-                  <label
-                    key={role._id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-100 bg-slate-50/50 hover:bg-slate-100 cursor-pointer"
-                  >
-                    <span className="text-xs text-slate-700 font-medium truncate">
-                      {role.name}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={selectedRoles.includes(role._id)}
-                      onChange={() => handleRoleToggle(role._id)}
-                      className="w-4 h-4 text-blue-600 border-slate-300 rounded shrink-0"
-                    />
-                  </label>
+                  <>
+                    <div
+                      key={role._id}
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-100 bg-slate-50/50 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <span className="text-xs text-slate-700 font-medium truncate">
+                        {role.name}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={selectedRoles.includes(role._id)}
+                        onChange={() => handleRoleToggle(role._id)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded shrink-0"
+                      />
+                    </div>
+                  </>
                 ))}
                 {roles.length === 0 && (
                   <p className="text-xs text-slate-400 col-span-full">

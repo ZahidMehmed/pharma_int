@@ -1,7 +1,7 @@
 const BusinessSettings = require("../ScheemaModals/settingModal");
 const fs = require("fs/promises");
 const path = require("path");
-
+const { deleteCloudinaryImage } = require("../MiddleWares/Multer");
 const postBusinessSettings = async (req, res) => {
   try {
     const existingSettings = await BusinessSettings.findOne();
@@ -77,12 +77,11 @@ const getBusinessSettings = async (req, res) => {
 };
 
 const updateBusinessSettings = async (req, res) => {
-  let newImagePath = null;
-
   try {
     const { id } = req.params;
 
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(400).json({
         success: false,
         message: "Invalid settings ID",
@@ -92,6 +91,7 @@ const updateBusinessSettings = async (req, res) => {
     const existingSettings = await BusinessSettings.findById(id);
 
     if (!existingSettings) {
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(404).json({
         success: false,
         message: "Business settings not found",
@@ -106,7 +106,6 @@ const updateBusinessSettings = async (req, res) => {
           return {};
         }
       }
-
       return value || {};
     };
 
@@ -128,9 +127,7 @@ const updateBusinessSettings = async (req, res) => {
         "paginationLimit",
       ],
     };
-
     const updateData = {};
-
     const sections = {
       businessDetails: parseSection(req.body.businessDetails),
       invoicePreferences: parseSection(req.body.invoicePreferences),
@@ -146,12 +143,11 @@ const updateBusinessSettings = async (req, res) => {
         });
       }
     });
-
     const startDate = updateData["systemPreferences.customStartDate"];
     const endDate = updateData["systemPreferences.customEndDate"];
-
     if (startDate !== undefined && startDate !== null && startDate !== "") {
       if (Number.isNaN(new Date(startDate).getTime())) {
+        if (req.file?.path) await deleteCloudinaryImage(req.file.path);
         return res.status(400).json({
           success: false,
           message: "Invalid custom start date",
@@ -161,6 +157,7 @@ const updateBusinessSettings = async (req, res) => {
 
     if (endDate !== undefined && endDate !== null && endDate !== "") {
       if (Number.isNaN(new Date(endDate).getTime())) {
+        if (req.file?.path) await deleteCloudinaryImage(req.file.path);
         return res.status(400).json({
           success: false,
           message: "Invalid custom end date",
@@ -183,15 +180,15 @@ const updateBusinessSettings = async (req, res) => {
       finalEndDate &&
       new Date(finalStartDate) > new Date(finalEndDate)
     ) {
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(400).json({
         success: false,
         message: "Start date cannot be greater than end date",
       });
     }
-
+    const oldImageUrl = existingSettings.businessDetails?.logo;
     if (req.file) {
-      newImagePath = `https://myhissabbackend.vercel.app/uploads/${path.basename(req.file.path)}`;
-      updateData["businessDetails.logo"] = newImagePath;
+      updateData["businessDetails.logo"] = req.file.path;
     }
 
     if (Object.keys(updateData).length === 0) {
@@ -200,9 +197,6 @@ const updateBusinessSettings = async (req, res) => {
         message: "No valid settings provided",
       });
     }
-
-    const oldImagePath = existingSettings.businessDetails?.logo;
-
     const settings = await BusinessSettings.findByIdAndUpdate(
       id,
       { $set: updateData },
@@ -212,14 +206,8 @@ const updateBusinessSettings = async (req, res) => {
       },
     );
 
-    if (req.file && oldImagePath && oldImagePath !== newImagePath) {
-      const oldPath = path.resolve(process.cwd(), oldImagePath);
-
-      await fs.unlink(oldPath).catch((error) => {
-        if (error.code !== "ENOENT") {
-          console.error("Old logo deletion failed:", error.message);
-        }
-      });
+    if (req.file && oldImageUrl && oldImageUrl !== req.file.path) {
+      await deleteCloudinaryImage(oldImageUrl);
     }
 
     return res.status(200).json({
@@ -228,10 +216,9 @@ const updateBusinessSettings = async (req, res) => {
       data: settings,
     });
   } catch (error) {
-    if (newImagePath) {
-      await fs
-        .unlink(path.resolve(process.cwd(), newImagePath))
-        .catch(() => {});
+    // Agar koi unexpected error aaye to nayi upload shuda image ko clean kar dein
+    if (req.file?.path) {
+      await deleteCloudinaryImage(req.file.path);
     }
 
     return res.status(500).json({
