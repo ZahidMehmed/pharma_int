@@ -99,23 +99,21 @@ export default function Sidebar({
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between px-5 py-6 border-b border-slate-800/40">
+        <div className="flex items-center justify-between p-3  border-b border-slate-800/40">
           <Link
             to="/"
             onClick={closeSidebar}
-            className="flex items-center gap-3 min-w-0"
+            className="flex items-center  "
+            style={{ textDecoration: "none" }}
           >
-            <div className="w-10 h-10 shrink-0 flex items-center justify-center">
-              {business.logo && (
-                <img
-                  src={business.logo}
-                  alt="Business logo"
-                  className="max-h-10 max-w-10 object-contain"
-                />
-              )}
+            <div
+              className=" flex items-center justify-center"
+              style={{ width: 70 }}
+            >
+              {business.logo && <img src={business.logo} alt="Business logo" />}
             </div>
-            <span className="font-bold tracking-tight text-white text-lg truncate">
-              {business.businessName || "HisabPro"}
+            <span className="font-bold ms-0 text-white text-lg ">
+              {business.businessName || ""}
             </span>
           </Link>
 

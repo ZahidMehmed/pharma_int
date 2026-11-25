@@ -56,17 +56,16 @@ export default function AdminLogin() {
 
       <header className="w-full px-6 lg:px-16 py-5 flex items-center justify-between border-b border-white/5 backdrop-blur-md relative z-10">
         <div className="flex items-center space-x-3 group cursor-pointer">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/30 transform group-hover:scale-105 transition-all duration-300">
-            <div className="w-10 h-10 shrink-0 flex items-center justify-center">
-              {business.logo && (
-                <img
-                  src={business.logo}
-                  alt="Business logo"
-                  className="max-h-10 max-w-10 object-contain"
-                />
-              )}
-            </div>
+          <div className="w-10 h-10 shrink-0 flex items-center justify-center">
+            {business.logo && (
+              <img
+                src={business.logo}
+                alt="Business logo"
+                className="max-h-10 max-w-10 object-contain"
+              />
+            )}
           </div>
+
           <span className="text-2xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
             HissabPro{" "}
             <span className="text-xs uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 ml-1 font-semibold tracking-wider">
@@ -86,13 +85,13 @@ export default function AdminLogin() {
         <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold tracking-wide shadow-inner animate-bounce duration-1000">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Authorized Management Access 2026</span>
+            <span>Keep the record save 2026</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none text-white">
             Command Center for{" "}
             <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-blue-500 bg-clip-text text-transparent">
-              Amazing Products
+              Accounting
             </span>
           </h1>
 
@@ -106,10 +105,6 @@ export default function AdminLogin() {
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
               <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
               System Status: Optimal
-            </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-              Secure Authentication
             </div>
           </div>
         </div>
@@ -203,17 +198,17 @@ export default function AdminLogin() {
                 </div>
 
                 <div className="flex items-center justify-between text-sm">
-                  <label className="flex items-center space-x-2 cursor-pointer group">
+                  <div className="flex items-center space-x-2 cursor-pointer group">
+                    <span className="text-slate-400 group-hover:text-slate-300 transition-colors text-xs">
+                      Remember this device
+                    </span>
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="w-4 h-4 rounded bg-slate-950 border-white/20 text-blue-600 focus:ring-blue-500/20 focus:ring-offset-0 cursor-pointer accent-blue-600"
                     />
-                    <span className="text-slate-400 group-hover:text-slate-300 transition-colors text-xs">
-                      Remember this device
-                    </span>
-                  </label>
+                  </div>
                   <a
                     href="#forgot"
                     onClick={(e) => e.preventDefault()}
