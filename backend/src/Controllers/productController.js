@@ -73,7 +73,7 @@ const createProduct = async (req, res) => {
     const productData = { ...req.body };
 
     if (req.file) {
-      productData.image = `http://localhost:5000/uploads/${req.file.filename}`;
+      productData.image = `https://myhissabbackend.vercel.app/uploads/${req.file.filename}`;
     }
 
     delete productData.categoryName;
@@ -180,7 +180,7 @@ const updateProduct = async (req, res) => {
 
     if (req.file) {
       newImagePath = req.file.path;
-      updateData.image = `http://localhost:5000/uploads/${req.file.filename}`;
+      updateData.image = `https://myhissabbackend.vercel.app/uploads/${req.file.filename}`;
     }
 
     if (updateData.openingStock !== undefined) {

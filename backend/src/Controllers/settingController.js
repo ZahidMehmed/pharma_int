@@ -190,7 +190,7 @@ const updateBusinessSettings = async (req, res) => {
     }
 
     if (req.file) {
-      newImagePath = `http://localhost:5000/uploads/${path.basename(req.file.path)}`;
+      newImagePath = `https://myhissabbackend.vercel.app/uploads/${path.basename(req.file.path)}`;
       updateData["businessDetails.logo"] = newImagePath;
     }
 
