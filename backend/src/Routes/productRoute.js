@@ -2,7 +2,7 @@ const express = require("express");
 const productRouter = express.Router();
 const { uploadImage } = require("../MiddleWares/Multer");
 const protect = require("../MiddleWares/Autherization");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 const activityLogger = require("../MiddleWares/activityLogger");
 const { dateFilter } = require("../MiddleWares/dateFilter");
 const {

@@ -3,7 +3,7 @@ const expenseRouter = express.Router();
 const { upload } = require("../MiddleWares/Multer");
 const { dateFilter } = require("../MiddleWares/dateFilter");
 const protect = require("../MiddleWares/Autherization");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 const activityLogger = require("../MiddleWares/activityLogger");
 const {
   createExpense,

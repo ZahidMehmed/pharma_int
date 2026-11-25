@@ -2,7 +2,7 @@ const express = require("express");
 const purchaseInvoiceRouter = express.Router();
 const { dateFilter } = require("../MiddleWares/dateFilter");
 const protect = require("../MiddleWares/Autherization");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 const activityLogger = require("../MiddleWares/activityLogger");
 const {
   postPurchaseInvoice,

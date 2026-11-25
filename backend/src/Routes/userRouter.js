@@ -12,7 +12,7 @@ const {
 } = require("../Controllers/userController");
 
 const protect = require("../MiddleWares/Autherization");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 userRouter.post("/login", activityLogger("Login", "Authentication"), login);
 
 userRouter.post(

@@ -1,7 +1,7 @@
 const express = require("express");
 const roleRouter = express.Router();
 const protect = require("../MiddleWares/Autherization");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 const activityLogger = require("../MiddleWares/activityLogger");
 
 const {

@@ -2,7 +2,7 @@ const express = require("express");
 const reportRouter = express.Router();
 const { dateFilter } = require("../MiddleWares/dateFilter");
 const protect = require("../MiddleWares/Autherization");
-const { checkPermission } = require("../Middlewares/Permissions");
+const { checkPermission } = require("../MiddleWares/Permissions");
 const {
   getSalesReports,
   getPurchaseReports,
@@ -51,8 +51,8 @@ reportRouter.get(
 );
 reportRouter.get(
   "/payment-reports",
-  // protect,
-  // checkPermission("reports", "view"),
+  protect,
+  checkPermission("reports", "view"),
   dateFilter("paymentDate"),
   getPaymentReports,
 );
