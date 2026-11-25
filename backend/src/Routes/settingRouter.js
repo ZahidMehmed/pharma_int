@@ -12,9 +12,7 @@ const {
 
 settingRouter.post(
   "/add-setting",
-  protect,
-  checkPermission("settings", "never"),
-  activityLogger("Create", "Business Settings"),
+
   postBusinessSettings,
 );
 

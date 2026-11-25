@@ -240,8 +240,8 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
                       <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         <th className="px-3 py-3 text-left">Product</th>
                         <th className="px-3 py-3 text-center">Qty</th>
-                        <th className="px-3 py-3 text-right">Unit Price</th>
-                        <th className="px-3 py-3 text-right">Total</th>
+                        <th className="px-3 py-3 text-center">Unit Price</th>
+                        <th className="px-3 py-3 text-center">Total</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -263,10 +263,10 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
                           <td className="px-3 py-3 text-center font-medium text-slate-600">
                             {item.quantity}
                           </td>
-                          <td className="px-3 py-3 text-right tabular-nums text-slate-600">
+                          <td className="px-3 py-3 text-center tabular-nums text-slate-600">
                             {formatAmount(item.price)}
                           </td>
-                          <td className="px-3 py-3 text-right font-semibold tabular-nums text-slate-800">
+                          <td className="px-3 py-3 text-center font-semibold tabular-nums text-slate-800">
                             {formatAmount(item.total)}
                           </td>
                         </tr>
@@ -375,7 +375,7 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
                           <th className="px-2.5 py-2">Date</th>
                           <th className="px-2.5 py-2">Product</th>
                           <th className="px-2.5 py-2 text-center">Qty</th>
-                          <th className="px-2.5 py-2 text-right">Amount</th>
+                          <th className="px-2.5 py-2 text-center">Amount</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -402,7 +402,7 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
                               <td className="px-2.5 py-2 text-center font-semibold text-red-600">
                                 {item.quantity}
                               </td>
-                              <td className="px-2.5 py-2 text-right font-semibold tabular-nums text-slate-700">
+                              <td className="px-2.5 py-2 text-center font-semibold tabular-nums text-slate-700">
                                 {index === 0
                                   ? formatAmount(ret.returnAmount)
                                   : "-"}

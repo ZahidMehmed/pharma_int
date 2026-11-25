@@ -155,7 +155,7 @@ export default function InvoiceReturnModal({
                       <th className="py-3 px-4 text-center">
                         Already returned
                       </th>
-                      <th className="py-3 px-4 text-right sm:pr-8">
+                      <th className="py-3 px-4 text-center sm:pr-8">
                         Return quantity
                       </th>
                     </tr>
@@ -175,7 +175,7 @@ export default function InvoiceReturnModal({
                         <td className="py-3.5 px-4 text-center text-slate-600 font-medium">
                           {item.alreadyReturned}
                         </td>
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3.5 px-4 text-center">
                           <input
                             type="number"
                             min="0"

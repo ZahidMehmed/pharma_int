@@ -134,13 +134,13 @@ export default function LedgerModal({
                     <th className="w-[34%] px-4 py-3 font-semibold align-middle">
                       Reference
                     </th>
-                    <th className="w-[16%] px-4 py-3 font-semibold text-right align-middle">
+                    <th className="w-[16%] px-4 py-3 font-semibold text-center align-middle">
                       Debit
                     </th>
-                    <th className="w-[16%] px-4 py-3 font-semibold text-right align-middle">
+                    <th className="w-[16%] px-4 py-3 font-semibold text-center align-middle">
                       Credit
                     </th>
-                    <th className="w-[16%] px-4 py-3 font-semibold text-right align-middle">
+                    <th className="w-[16%] px-4 py-3 font-semibold text-center align-middle">
                       Balance
                     </th>
                   </tr>
@@ -179,13 +179,13 @@ export default function LedgerModal({
                         <td className="px-4 py-3 font-medium text-slate-700 truncate align-middle">
                           {transaction.ref || transaction.notes || "-"}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-red-600 align-middle">
+                        <td className="px-4 py-3 text-center tabular-nums text-red-600 align-middle">
                           {formatAmount(transaction.debit)}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-emerald-600 align-middle">
+                        <td className="px-4 py-3 text-center tabular-nums text-emerald-600 align-middle">
                           {formatAmount(transaction.credit)}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold text-slate-800 tabular-nums align-middle">
+                        <td className="px-4 py-3 text-center font-semibold text-slate-800 tabular-nums align-middle">
                           {formatAmount(transaction.runningBalance)}
                         </td>
                       </tr>
@@ -203,7 +203,6 @@ export default function LedgerModal({
                 </tbody>
               </table>
             </div>
-
             <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-400">
               Showing {transactions.length} transactions
             </div>

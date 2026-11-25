@@ -15,7 +15,6 @@ const postBusinessSettings = async (req, res) => {
     }
 
     const { businessDetails, invoicePreferences, systemPreferences } = req.body;
-
     const settings = await BusinessSettings.create({
       businessDetails: {
         businessName: "My Business",

@@ -344,10 +344,10 @@ export default function InvoiceForm({
                           <th className="whitespace-nowrap p-2.5 text-center">
                             Qty
                           </th>
-                          <th className="whitespace-nowrap p-2.5 text-right">
+                          <th className="whitespace-nowrap p-2.5 text-center">
                             Price
                           </th>
-                          <th className="whitespace-nowrap p-2.5 text-right">
+                          <th className="whitespace-nowrap p-2.5 text-center">
                             Total
                           </th>
                           <th className="p-2.5"></th>
@@ -377,10 +377,10 @@ export default function InvoiceForm({
                                   className="h-7 w-14 rounded-md border border-slate-200 px-1 text-center text-xs outline-none focus:border-blue-500"
                                 />
                               </td>
-                              <td className="whitespace-nowrap p-2.5 text-right text-slate-500">
+                              <td className="whitespace-nowrap p-2.5 text-center text-slate-500">
                                 {money(item.price)}
                               </td>
-                              <td className="whitespace-nowrap p-2.5 text-right font-semibold text-slate-800">
+                              <td className="whitespace-nowrap p-2.5 text-center font-semibold text-slate-800">
                                 {money(
                                   Number(item.price || 0) *
                                     Number(item.quantity || 0),

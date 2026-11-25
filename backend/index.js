@@ -8,7 +8,12 @@ const bodyParser = require("body-parser");
 
 require("dotenv").config();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: ["http://localhost:5173", "https://myhissab-wyhe.vercel.app"],
+    credentials: true,
+  }),
+);
 app.use(bodyParser.json());
 app.use(express.urlencoded({ extended: true }));
 

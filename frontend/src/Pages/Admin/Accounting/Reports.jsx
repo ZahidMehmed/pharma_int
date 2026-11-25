@@ -809,7 +809,7 @@ export default function BusinessReports() {
                     {columns.map((column) => (
                       <th
                         key={column.label}
-                        className={`px-5 py-3.5 whitespace-nowrap ${column.right ? "text-right" : ""}`}
+                        className={`px-5 py-3.5 whitespace-nowrap ${column.right ? "text-center" : ""}`}
                       >
                         {column.label}
                       </th>
@@ -839,7 +839,7 @@ export default function BusinessReports() {
                         {columns.map((column) => (
                           <td
                             key={column.label}
-                            className={`px-5 py-3.5 whitespace-nowrap ${column.right ? "text-right font-semibold text-slate-900 font-mono" : "text-slate-600"}`}
+                            className={`px-5 py-3.5 whitespace-nowrap ${column.right ? "text-center  text-slate-900 font-mono" : "text-slate-600"}`}
                           >
                             {column.render(item)}
                           </td>
