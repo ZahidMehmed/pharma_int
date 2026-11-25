@@ -1098,12 +1098,12 @@ export default function Overview() {
             </p>
           </div>
 
-          <div className=" rounded-2xl border border-slate-200/70 bg-white shadow-sm sm:p-3 mt-3">
-            <h2 className="mb-4 text-lg font-bold text-slate-900">
+          <div className="p-4 rounded-2xl border border-slate-200/70 bg-white shadow-sm sm:p-3 mt-3">
+            <h2 className="mb-4 text-lg text-center font-bold text-slate-900">
               Quick Actions
             </h2>
 
-            <div className="grid  gap-3">
+            <div className="grid gap-3">
               <div className="flex justify-around">
                 <NavLink
                   to={`/products`}
