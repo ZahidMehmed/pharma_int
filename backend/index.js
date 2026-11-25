@@ -1,3 +1,4 @@
+require("dotenv").config();
 require("./db/config");
 
 const express = require("express");
@@ -6,20 +7,27 @@ const path = require("path");
 const cors = require("cors");
 const bodyParser = require("body-parser");
 
-require("dotenv").config();
-
 app.use(
   cors({
-    origin: ["http://localhost:5173", "https://myhissab-wyhe.vercel.app"],
+    origin: [
+      "http://localhost:5173",
+      "https://myhissab.vercel.app",
+      "https://myhissab-wyhe.vercel.app",
+    ],
     credentials: true,
   }),
 );
 app.use(bodyParser.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/uploads", express.static(path.join(__dirname, "./Src/uploads")));
+app.use("/uploads", express.static(path.join(__dirname, "./src/uploads")));
 
-// Import customer routes
+// Root route (test karne ke liye ke server live hai)
+app.get("/", (req, res) => {
+  res.send("MyHissab Backend is running successfully!");
+});
+
+// Import routes
 const { customerRouter } = require("./src/Routes/customerRoute");
 app.use("/customers", customerRouter);
 
@@ -37,6 +45,7 @@ app.use("/units", unitRouter);
 
 const { productRouter } = require("./src/Routes/productRoute");
 app.use("/products", productRouter);
+
 const { salesInvoiceRouter } = require("./src/Routes/salesInvoiceRouter");
 app.use("/sale-invoices", salesInvoiceRouter);
 
@@ -60,6 +69,7 @@ app.use("/users", userRouter);
 
 const { reportRouter } = require("./src/Routes/reportRouter");
 app.use("/reports", reportRouter);
+
 const { settingRouter } = require("./src/Routes/settingRouter");
 app.use("/settings", settingRouter);
 
@@ -67,9 +77,7 @@ const { activityLogRouter } = require("./src/Routes/activityLogRouter");
 app.use("/activity-logs", activityLogRouter);
 
 if (process.env.NODE_ENV !== "production") {
-  app.listen(5000, () => console.log("Server running on port 3000"));
+  app.listen(5000, () => console.log("Server running on port 5000"));
 }
 
-// Vercel ke liye ye line lazmi add karein:
 module.exports = app;
-// (Agar aap 'import' s
