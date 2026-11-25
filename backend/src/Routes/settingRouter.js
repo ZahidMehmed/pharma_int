@@ -10,18 +10,14 @@ const {
   postBusinessSettings,
 } = require("../Controllers/settingController");
 
-settingRouter.post(
-  "/add-setting",
-
-  postBusinessSettings,
-);
+settingRouter.post("/add-setting", postBusinessSettings);
 
 settingRouter.get("/setting-information", protect, getBusinessSettings);
 
 settingRouter.put(
   "/:id",
-  // protect,
-  // checkPermission("settings", "edit"),
+  protect,
+  checkPermission("settings", "edit"),
   uploadImage("logo"),
   activityLogger("Update", "Business Settings"),
   updateBusinessSettings,

@@ -1098,60 +1098,63 @@ export default function Overview() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/70 bg-white shadow-sm sm:p-6 mt-3">
+          <div className=" rounded-2xl border border-slate-200/70 bg-white shadow-sm sm:p-3 mt-3">
             <h2 className="mb-4 text-lg font-bold text-slate-900">
               Quick Actions
             </h2>
 
-            <div className="grid grid-cols-2 gap-3">
-              <NavLink
-                to={`/products`}
-                className="no-underline"
-                style={{ textDecoration: "none" }}
-              >
-                <button className="group flex flex-col items-center justify-center rounded-2xl border border-blue-100 bg-blue-50/50 p-4 transition hover:bg-blue-100/60">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20 transition-transform group-hover:scale-110">
-                    <Box className="h-5 w-5" />
-                  </div>
-                  <span className="mt-3 text-xs font-bold text-slate-800">
-                    Add Product
-                  </span>
-                </button>
-              </NavLink>
-              <NavLink style={{ textDecoration: "none" }} to={`/categories`}>
-                <button className="group flex flex-col items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 transition hover:bg-emerald-100/60">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20 transition-transform group-hover:scale-110">
-                    <Tag className="h-5 w-5" />
-                  </div>
-                  <span className="mt-3 text-xs font-bold text-slate-800">
-                    Add Category
-                  </span>
-                </button>
-              </NavLink>
-
-              <NavLink style={{ textDecoration: "none" }} to={`/customers`}>
-                <button className="group flex flex-col items-center justify-center rounded-2xl border border-purple-100 bg-purple-50/50 p-4 transition hover:bg-purple-100/60">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 text-white shadow-md shadow-purple-500/20 transition-transform group-hover:scale-110">
-                    <Users className="h-5 w-5" />
-                  </div>
-                  <span className="mt-3 text-xs font-bold text-slate-800">
-                    Add Customer
-                  </span>
-                </button>
-              </NavLink>
-              <NavLink
-                style={{ textDecoration: "none" }}
-                to={`/sales-invoices`}
-              >
-                <button className="group flex flex-col items-center justify-center rounded-2xl border border-rose-100 bg-rose-50/50 p-4 transition hover:bg-rose-100/60">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white shadow-md shadow-rose-500/20 transition-transform group-hover:scale-110">
-                    <ShoppingCart className="h-5 w-5" />
-                  </div>
-                  <span className="mt-3 text-xs font-bold text-slate-800">
-                    View All Sales
-                  </span>
-                </button>
-              </NavLink>
+            <div className="grid  gap-3">
+              <div className="flex justify-around">
+                <NavLink
+                  to={`/products`}
+                  className="no-underline"
+                  style={{ textDecoration: "none" }}
+                >
+                  <button className="group flex flex-col items-center justify-center rounded-2xl border border-blue-100 bg-blue-50/50 p-4 transition hover:bg-blue-100/60">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20 transition-transform group-hover:scale-110">
+                      <Box className="h-5 w-5" />
+                    </div>
+                    <span className="mt-3 text-xs font-bold text-slate-800">
+                      Add Product
+                    </span>
+                  </button>
+                </NavLink>
+                <NavLink style={{ textDecoration: "none" }} to={`/categories`}>
+                  <button className="group flex flex-col items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 transition hover:bg-emerald-100/60">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20 transition-transform group-hover:scale-110">
+                      <Tag className="h-5 w-5" />
+                    </div>
+                    <span className="mt-3 text-xs font-bold text-slate-800">
+                      Add Category
+                    </span>
+                  </button>
+                </NavLink>
+              </div>
+              <div className="flex justify-around">
+                <NavLink style={{ textDecoration: "none" }} to={`/customers`}>
+                  <button className="group flex flex-col items-center justify-center rounded-2xl border border-purple-100 bg-purple-50/50 p-4 transition hover:bg-purple-100/60">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 text-white shadow-md shadow-purple-500/20 transition-transform group-hover:scale-110">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <span className="mt-3 text-xs font-bold text-slate-800">
+                      Add Customer
+                    </span>
+                  </button>
+                </NavLink>
+                <NavLink
+                  style={{ textDecoration: "none" }}
+                  to={`/sales-invoices`}
+                >
+                  <button className="group flex flex-col items-center justify-center rounded-2xl border border-rose-100 bg-rose-50/50 p-4 transition hover:bg-rose-100/60">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white shadow-md shadow-rose-500/20 transition-transform group-hover:scale-110">
+                      <ShoppingCart className="h-5 w-5" />
+                    </div>
+                    <span className="mt-3 text-xs font-bold text-slate-800">
+                      View All Sales
+                    </span>
+                  </button>
+                </NavLink>
+              </div>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 require("dotenv").config();
-require("./db/config");
+const connectDB = require("./db/config");
 
 const express = require("express");
 const app = express();
@@ -21,10 +21,21 @@ app.use(bodyParser.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/uploads", express.static(path.join(__dirname, "./src/uploads")));
-
-// Root route (test karne ke liye ke server live hai)
 app.get("/", (req, res) => {
   res.send("MyHissab Backend is running successfully!");
+});
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+      error: error.message,
+    });
+  }
 });
 
 // Import routes
