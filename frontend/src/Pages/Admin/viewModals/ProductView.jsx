@@ -14,7 +14,7 @@ export default function ViewProductModal({ product, onClose, onEdit }) {
       {/* MODAL CONTAINER */}
       <div className="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] my-auto animate-in fade-in zoom-in-95 duration-150">
         {/* HEADER */}
-        <div className="bg-white sm-3 sm:px-6 py-3 border-b border-slate-200 flex items-center justify-between sticky top-0 z-10 shrink-0">
+        <div className="bg-white ms-3  py-3 border-b border-slate-200 flex items-center justify-between sticky top-0 z-10 shrink-0">
           <div>
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
               Product Details
@@ -160,7 +160,7 @@ export default function ViewProductModal({ product, onClose, onEdit }) {
                 onClose();
                 onEdit(product);
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <svg
                 className="w-3.5 h-3.5 text-slate-500"
