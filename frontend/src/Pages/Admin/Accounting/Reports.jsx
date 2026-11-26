@@ -661,7 +661,7 @@ export default function BusinessReports() {
       {
         label: "Direction",
         render: (item) =>
-          item.direction === "credit" ? "Received" : "Paid Out",
+          item.direction === "debit" ? "Received" : "Paid Out",
         right: true,
       },
       { label: "Method", render: (item) => item.paymentMethod || "-" },
