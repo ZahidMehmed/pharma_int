@@ -237,7 +237,7 @@ export default function Brands() {
               </div>
             )}
 
-            <table className="w-full table-fixed text-left text-xs text-slate-600">
+            <table className="w-full  text-left text-xs text-slate-600">
               <thead className="bg-slate-50/70 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
                 <tr>
                   <th className="px-5 py-3.5 w-[22%] whitespace-nowrap">
