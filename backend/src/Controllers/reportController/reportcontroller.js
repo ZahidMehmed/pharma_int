@@ -419,17 +419,17 @@ const getSalesReports = async (req, res) => {
 const getPurchaseReports = async (req, res) => {
   try {
     const {
-      type = "supplier",
+      type = "daily",
       supplierId,
       productId,
-      sortBy = "netPurchases",
+      sortBy = "totalPurchases",
       sortOrder = "desc",
     } = req.query;
 
     const { page, limit } = req.pagination;
     const query = { ...req.dateQuery };
 
-    const allowedTypes = ["supplier", "product"];
+    const allowedTypes = ["daily", "weekly", "monthly", "supplier", "product"];
 
     if (!allowedTypes.includes(type)) {
       return res.status(400).json({
@@ -465,6 +465,140 @@ const getPurchaseReports = async (req, res) => {
     let data = [];
     let summary = {};
 
+    // DAILY, WEEKLY AND MONTHLY REPORTS
+
+    if (["daily", "weekly", "monthly"].includes(type)) {
+      const groupFormat = {
+        daily: {
+          $dateTrunc: {
+            date: "$invoiceDate",
+            unit: "day",
+          },
+        },
+        weekly: {
+          $dateTrunc: {
+            date: "$invoiceDate",
+            unit: "week",
+            startOfWeek: "monday",
+          },
+        },
+        monthly: {
+          $dateTrunc: {
+            date: "$invoiceDate",
+            unit: "month",
+          },
+        },
+      };
+
+      const results = await PurchaseInvoice.aggregate([
+        { $match: query },
+        {
+          $group: {
+            _id: groupFormat[type],
+            totalInvoices: { $sum: 1 },
+            totalPurchases: {
+              $sum: { $ifNull: ["$grandTotal", 0] },
+            },
+            totalReturns: {
+              $sum: {
+                $reduce: {
+                  input: { $ifNull: ["$returnList", []] },
+                  initialValue: 0,
+                  in: {
+                    $add: ["$$value", { $ifNull: ["$$this.returnAmount", 0] }],
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          $addFields: {
+            netPurchases: {
+              $subtract: ["$totalPurchases", "$totalReturns"],
+            },
+          },
+        },
+        {
+          $sort: {
+            _id: direction,
+          },
+        },
+      ]);
+
+      data = results.map((item) => {
+        const date = new Date(item._id);
+
+        const common = {
+          totalInvoices: item.totalInvoices,
+          totalPurchases: item.totalPurchases,
+          totalReturns: item.totalReturns,
+          netPurchases: item.netPurchases,
+        };
+
+        if (type === "daily") {
+          const endDate = new Date(date);
+          endDate.setUTCHours(23, 59, 59, 999);
+
+          return {
+            date: item._id,
+            startDate: item._id,
+            endDate,
+            ...common,
+          };
+        }
+
+        if (type === "weekly") {
+          const weekEnd = new Date(date);
+          weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+          weekEnd.setUTCHours(23, 59, 59, 999);
+
+          return {
+            weekStart: item._id,
+            weekEnd,
+            startDate: item._id,
+            endDate: weekEnd,
+            ...common,
+          };
+        }
+
+        const year = date.getUTCFullYear();
+        const month = date.getUTCMonth();
+
+        const startDate = new Date(Date.UTC(year, month, 1));
+
+        const endDate = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
+
+        return {
+          month: month + 1,
+          year,
+          monthStartDate: startDate,
+          startDate,
+          endDate,
+          ...common,
+        };
+      });
+
+      summary = data.reduce(
+        (acc, item) => {
+          acc.totalInvoices += item.totalInvoices;
+          acc.totalPurchases += item.totalPurchases;
+          acc.totalReturns += item.totalReturns;
+          acc.netPurchases += item.netPurchases;
+
+          return acc;
+        },
+        {
+          totalInvoices: 0,
+          totalPurchases: 0,
+          totalReturns: 0,
+          netPurchases: 0,
+        },
+      );
+    }
+
+    // SUPPLIER REPORT
+
     if (type === "supplier") {
       const allowedSort = [
         "totalInvoices",
@@ -473,7 +607,7 @@ const getPurchaseReports = async (req, res) => {
         "netPurchases",
       ];
 
-      const safeSort = allowedSort.includes(sortBy) ? sortBy : "netPurchases";
+      const safeSort = allowedSort.includes(sortBy) ? sortBy : "totalPurchases";
 
       data = await PurchaseInvoice.aggregate([
         { $match: query },
@@ -531,7 +665,11 @@ const getPurchaseReports = async (req, res) => {
             netPurchases: 1,
           },
         },
-        { $sort: { [safeSort]: direction } },
+        {
+          $sort: {
+            [safeSort]: direction,
+          },
+        },
       ]);
 
       summary = data.reduce(
@@ -540,6 +678,7 @@ const getPurchaseReports = async (req, res) => {
           acc.totalPurchases += item.totalPurchases;
           acc.totalReturns += item.totalReturns;
           acc.netPurchases += item.netPurchases;
+
           return acc;
         },
         {
@@ -551,6 +690,8 @@ const getPurchaseReports = async (req, res) => {
         },
       );
     }
+
+    // PRODUCT REPORT
 
     if (type === "product") {
       const [purchases, returns] = await Promise.all([
@@ -569,7 +710,9 @@ const getPurchaseReports = async (req, res) => {
           {
             $group: {
               _id: "$items.product",
-              productName: { $first: "$items.productName" },
+              productName: {
+                $first: "$items.productName",
+              },
               totalQuantity: {
                 $sum: "$items.quantity",
               },
@@ -679,7 +822,7 @@ const getPurchaseReports = async (req, res) => {
         "netPurchases",
       ];
 
-      const safeSort = allowedSort.includes(sortBy) ? sortBy : "netPurchases";
+      const safeSort = allowedSort.includes(sortBy) ? sortBy : "totalPurchases";
 
       data.sort((a, b) => (a[safeSort] - b[safeSort]) * direction);
 
@@ -691,6 +834,7 @@ const getPurchaseReports = async (req, res) => {
           acc.totalPurchases += item.totalPurchases;
           acc.totalReturns += item.totalReturns;
           acc.netPurchases += item.netPurchases;
+
           return acc;
         },
         {
@@ -704,6 +848,8 @@ const getPurchaseReports = async (req, res) => {
         },
       );
     }
+
+    // PAGINATION
 
     const totalRecords = data.length;
 

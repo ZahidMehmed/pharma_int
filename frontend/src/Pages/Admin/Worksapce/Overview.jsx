@@ -601,6 +601,7 @@ export default function Overview() {
     dispatch(getCustomerList());
     dispatch(getSupplierList());
   }, [dispatch]);
+
   useEffect(() => {
     const params = {
       period: selectedPeriod,
@@ -612,8 +613,9 @@ export default function Overview() {
     };
 
     dispatch(getSalesReports({ ...params, type: performanceType }));
-    dispatch(getPurchaseReports(params));
+    dispatch(getPurchaseReports({ ...params, type: performanceType }));
     dispatch(getExpenseReports({ ...params, type: performanceType }));
+
     dispatch(
       getPaymentReports({
         ...params,
@@ -698,7 +700,6 @@ export default function Overview() {
     (state) => state.businessSettings?.settings || {},
   );
   const business = settings.businessDetails || {};
-  const invoicePreferences = settings.invoicePreferences || {};
   const currency = business.currency || "PKR";
   return (
     <div className="flex-1 bg-slate-50/70 font-sans text-slate-800 sm:p-2 lg:p-3">
