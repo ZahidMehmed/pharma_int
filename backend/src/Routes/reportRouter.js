@@ -13,24 +13,24 @@ const {
 } = require("../Controllers/reportController/reportcontroller");
 reportRouter.get(
   "/sales-reports",
-  // protect,
-  // checkPermission("reports", "view"),
+  protect,
+  checkPermission("reports", "view"),
   dateFilter("createdAt"),
   getSalesReports,
 );
 
 reportRouter.get(
   "/purchase-reports",
-  // protect,
-  // checkPermission("reports", "view"),
+  protect,
+  checkPermission("reports", "view"),
   dateFilter("createdAt"),
   getPurchaseReports,
 );
 
 reportRouter.get(
   "/expense-reports",
-  // protect,
-  // checkPermission("reports", "view"),
+  protect,
+  checkPermission("reports", "view"),
   dateFilter("createdAt"),
   getExpenseReport,
 );
