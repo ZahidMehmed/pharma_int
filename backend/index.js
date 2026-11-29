@@ -11,8 +11,8 @@ app.use(
   cors({
     origin: [
       "http://localhost:5173",
-      "https://myhissab.vercel.app",
-      "https://myhissab-wyhe.vercel.app",
+      "http://pharmaint.vercel.app",
+      "http://pharmaint.vercel.app",
     ],
     credentials: true,
   }),
