@@ -2,7 +2,15 @@ import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 import Pagination from "../../../components/Pagination";
-import { Plus, Search, RotateCcw, Eye, Pencil, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Search,
+  RotateCcw,
+  Eye,
+  Pencil,
+  Trash2,
+  Receipt,
+} from "lucide-react";
 import {
   getExpenses,
   createExpense,
@@ -23,7 +31,6 @@ export default function Expenses() {
   const {
     expenses = [],
     currentExpense,
-    currentPage,
     totalPages,
     totalExpenses,
     loading,
@@ -37,6 +44,7 @@ export default function Expenses() {
   useEffect(() => {
     dispatch(getExpendeCategoryList({ limit: "all", status: "active" }));
   }, [dispatch]);
+
   const { settings } = useSelector((state) => state.businessSettings || {});
   const preferences = settings?.systemPreferences || {};
   const paginationLimit = Number(preferences.paginationLimit) || 10;
@@ -57,6 +65,13 @@ export default function Expenses() {
   );
   const business = settingsB.businessDetails || {};
   const currency = business.currency || "PKR";
+
+  const totalCount = Number(totalExpenses) || 0;
+  const activePage = Math.min(page, pages);
+  const start = totalCount ? (activePage - 1) * paginationLimit + 1 : 0;
+  const end = totalCount
+    ? Math.min(start + expenses.length - 1, totalCount)
+    : 0;
 
   useEffect(() => {
     setSearchInput(searchTerm);
@@ -116,11 +131,13 @@ export default function Expenses() {
       console.error(error);
     }
   };
+
   const handleAdd = () => {
     setSelectedExpense(null);
     dispatch(clearCurrentExpense());
     setIsExpenseModalOpen(true);
   };
+
   const handleSaveExpense = async (formData) => {
     try {
       if (selectedExpense?._id) {
@@ -184,142 +201,180 @@ export default function Expenses() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] md:p-6 text-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Expenses</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Manage your business records in one place.
-            </p>
+    <div className="min-h-screen bg-[#F4FBF7] p-3 font-sans text-slate-800 sm:p-5 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20">
+              <Receipt size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Expenses
+                </h1>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  {totalCount} Total
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Manage your business expense records in one place
+              </p>
+            </div>
           </div>
+
           <button
+            type="button"
             onClick={handleAdd}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg inline-flex items-center gap-2"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
           >
-            <Plus size={16} /> Add Expense
+            <Plus size={15} />
+            Add Expense
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center gap-3">
-            <div className="relative w-full sm:w-80">
-              <Search
-                size={15}
-                className="absolute left-3 top-2.5 text-slate-400"
-              />
-              <input
-                value={searchInput}
-                onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Search expenses..."
-                className="w-full text-xs pl-9 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500"
-              />
+        <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3.5 border-b border-emerald-100 bg-emerald-50/30 p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
+              <div className="relative w-full sm:w-80">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                />
+                <input
+                  value={searchInput}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  placeholder="Search expenses..."
+                  className="w-full rounded-xl border border-emerald-200/80 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+              >
+                <RotateCcw size={13} />
+                Reset
+              </button>
             </div>
-            <button
-              onClick={handleReset}
-              className="border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs px-4 py-2 rounded-lg inline-flex items-center gap-2"
-            >
-              <RotateCcw size={14} /> Reset
-            </button>
-            <div className="ml-auto text-xs text-slate-500">
-              {totalExpenses || 0} Records
+
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>{totalCount} records</span>
             </div>
           </div>
 
-          <div className="w-full overflow-x-auto">
-            <table className="w-full  text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-slate-400 font-semibold text-[10px] uppercase border-b border-slate-100">
-                <tr>
-                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
-                    Date
-                  </th>
-                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
-                    Amount
-                  </th>
-                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
-                    Method
-                  </th>
-                  <th className="px-3 sm:px-5 text-center py-3.5 whitespace-nowrap">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
+          <div className="overflow-x-auto">
+            <div className="relative">
+              {loading && (
+                <div className="absolute left-0 right-0 top-0 z-10 h-0.5 overflow-hidden bg-emerald-100">
+                  <div className="h-full w-1/3 animate-[loading_1s_ease-in-out_infinite] bg-gradient-to-r from-green-600 to-emerald-500" />
+                </div>
+              )}
 
-              <tbody className="divide-y divide-slate-100">
-                {expenses.length > 0 ? (
-                  expenses.map((item) => (
-                    <tr
-                      key={item._id}
-                      className="hover:bg-slate-50 transition-colors duration-150"
-                    >
-                      <td className="px-3 sm:px-5 py-3.5 text-center font-medium whitespace-nowrap">
-                        {item.date?.split("T")[0]}
-                      </td>
-                      <td className="px-3 sm:px-5 py-3.5 text-center font-semibold text-slate-900 whitespace-nowrap">
-                        {currency} {Number(item.amount).toLocaleString()}
-                      </td>
-                      <td className="px-3 sm:px-5 py-3.5 text-center whitespace-nowrap">
-                        {item.method}
-                      </td>
-                      <td className="px-3 sm:px-5 py-3.5 whitespace-nowrap">
-                        <div className="flex justify-center gap-2">
-                          <button
-                            onClick={() => handleView(item._id)}
-                            disabled={detailsLoading}
-                            title="View"
-                            className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition-colors"
-                          >
-                            <Eye size={16} />
-                          </button>
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                  <tr>
+                    <th className="whitespace-nowrap px-3 py-3.5 text-center sm:px-5">
+                      Date
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-3.5 text-center sm:px-5">
+                      Amount
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-3.5 text-center sm:px-5">
+                      Method
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-3.5 text-center sm:px-5">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
 
-                          <button
-                            onClick={() => handleEdit(item._id)}
-                            disabled={detailsLoading}
-                            title="Edit"
-                            className="p-2 bg-slate-50 hover:bg-blue-50 text-blue-600 rounded-md border border-slate-200 transition-colors disabled:opacity-50"
-                          >
-                            <Pencil size={16} />
-                          </button>
+                <tbody className="divide-y divide-emerald-100/70">
+                  {expenses.length > 0 ? (
+                    expenses.map((item) => (
+                      <tr
+                        key={item._id}
+                        className="transition-colors duration-150 hover:bg-emerald-50/40"
+                      >
+                        <td className="whitespace-nowrap px-3 py-3.5 text-center font-medium text-slate-700 sm:px-5">
+                          {item.date?.split("T")[0]}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3.5 text-center font-semibold text-slate-900 sm:px-5">
+                          {currency} {Number(item.amount).toLocaleString()}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3.5 text-center sm:px-5">
+                          <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-semibold text-green-800 ring-1 ring-green-300">
+                            {item.method || "-"}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3.5 sm:px-5">
+                          <div className="flex justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleView(item._id)}
+                              disabled={detailsLoading}
+                              title="View"
+                              className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50"
+                            >
+                              <Eye size={14} />
+                            </button>
 
-                          <button
-                            onClick={() => {
-                              setExpenseToDelete(item);
-                              setIsDeleteModalOpen(true);
-                            }}
-                            title="Delete"
-                            className="p-2 bg-slate-50 hover:bg-blue-50 text-red-600 rounded-md border border-slate-200 transition-colors disabled:opacity-50"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(item._id)}
+                              disabled={detailsLoading}
+                              title="Edit"
+                              className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-green-700 transition-colors hover:bg-green-100 disabled:opacity-50"
+                            >
+                              <Pencil size={14} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpenseToDelete(item);
+                                setIsDeleteModalOpen(true);
+                              }}
+                              title="Delete"
+                              className="rounded-lg border border-rose-200/80 bg-rose-50/50 p-2 text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-50"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan="4"
+                        className="py-10 text-center text-xs text-slate-400"
+                      >
+                        {loading
+                          ? "Loading expenses..."
+                          : "No expense records found."}
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan="4"
-                      className="text-center py-12 text-slate-400"
-                    >
-                      {loading
-                        ? "Loading expenses..."
-                        : "No expense records found."}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <Pagination
-            totalItems={totalExpenses || 0}
-            currentPage={Math.min(page, pages)}
+            totalItems={totalCount}
+            startIndex={start}
+            currentItemsCount={expenses.length}
+            currentPage={activePage}
             totalPages={pages}
             onPageChange={handlePageChange}
             loading={loading}
           />
         </div>
       </div>
+
       <ExpenseModal
         isOpen={isExpenseModalOpen}
         onClose={() => {

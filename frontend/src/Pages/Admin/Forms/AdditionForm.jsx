@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
-import { X, CheckCircle2, Save, AlertCircle, Loader2 } from "lucide-react";
+import {
+  X,
+  CheckCircle2,
+  Save,
+  AlertCircle,
+  Loader2,
+  Tag,
+  FileText,
+  Sparkles,
+} from "lucide-react";
 
 const AdditionForm = ({
   isOpen,
@@ -116,6 +125,7 @@ const AdditionForm = ({
       const result = await onSubmit({
         ...formData,
         name: formData.name.trim(),
+        description: formData.description.trim(),
         status: formData.isActive ? "Active" : "Inactive",
       });
 
@@ -157,24 +167,24 @@ const AdditionForm = ({
   };
 
   const inputClass =
-    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 disabled:bg-slate-100";
+    "w-full rounded-xl border border-emerald-200/80 bg-emerald-50/30 py-2.5 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15 disabled:bg-slate-100";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 px-4 py-6 backdrop-blur-sm">
+      <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {feedback && (
           <div
             role="alert"
-            className={`absolute left-1/2 top-[68px] z-30 flex w-[calc(100%-24px)] -translate-x-1/2 items-center gap-3 rounded-xl border bg-white p-3 shadow-xl ${
+            className={`absolute left-1/2 top-[70px] z-30 flex w-[calc(100%-24px)] -translate-x-1/2 items-center gap-3 rounded-xl border bg-white p-3 shadow-xl ${
               feedback.type === "success"
-                ? "border-emerald-200 text-emerald-600"
-                : "border-red-200 text-red-600"
+                ? "border-emerald-300 text-emerald-700"
+                : "border-rose-200 text-rose-600"
             }`}
           >
             {feedback.type === "success" ? (
-              <CheckCircle2 size={19} className="shrink-0" />
+              <CheckCircle2 size={18} className="shrink-0 text-emerald-600" />
             ) : (
-              <AlertCircle size={19} className="shrink-0" />
+              <AlertCircle size={18} className="shrink-0" />
             )}
 
             <div className="min-w-0 flex-1">
@@ -192,123 +202,161 @@ const AdditionForm = ({
                 clearTimeout(timer.current);
                 setFeedback(null);
               }}
-              className="rounded-md p-1 transition hover:bg-slate-100"
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             >
               <X size={15} />
             </button>
           </div>
         )}
 
-        <div className="flex items-center justify-between border-b border-slate-200 bg-white py-2">
-          <div className="ml-3 min-w-0">
-            <h2 className="truncate text-sm font-bold text-slate-900">
-              {title}
-            </h2>
-            <p className="mt-0.5 text-[10px] text-slate-500">{description}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="rounded-lg p-2 text-red-400 transition hover:text-red-500 disabled:opacity-40"
-          >
-            <X size={17} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="space-y-4 p-4">
-            <div>
-              <label className="mb-1.5 block text-[11px] font-semibold text-slate-600">
-                Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                autoFocus
-                disabled={submitting}
-                placeholder="Enter name"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    name: e.target.value,
-                  }))
-                }
-                className={`${inputClass} pl-9`}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-[11px] font-semibold text-slate-600">
-                Description
-              </label>
-              <textarea
-                rows={3}
-                disabled={submitting}
-                placeholder="Enter description..."
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    description: e.target.value,
-                  }))
-                }
-                className={`${inputClass} resize-none pl-9`}
-              />
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-              <div>
-                <p className="text-xs font-semibold text-slate-700">Status</p>
-                <p className="mt-0.5 text-[10px] text-slate-400">
-                  Control availability
+        <div className="shrink-0 bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-4 py-3 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
+                <Sparkles size={16} className="text-white" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-bold tracking-tight">
+                  {title}
+                </h2>
+                <p className="mt-0.5 truncate text-[10px] text-emerald-100">
+                  {description}
                 </p>
               </div>
-
-              <button
-                type="button"
-                role="switch"
-                disabled={submitting}
-                aria-checked={formData.isActive}
-                onClick={() =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    isActive: !prev.isActive,
-                  }))
-                }
-                className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${
-                  formData.isActive ? "bg-blue-600" : "bg-slate-300"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${
-                    formData.isActive ? "right-0.5" : "left-0.5"
-                  }`}
-                />
-              </button>
             </div>
 
-            <div className="flex justify-end">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                  formData.isActive
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                <CheckCircle2 size={12} />
-                {formData.isActive ? "Active" : "Inactive"}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl bg-white/10 p-1.5 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
+            <div className="rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm">
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  General Information
+                </span>
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  Required *
+                </span>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold text-slate-700">
+                  Name <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Tag
+                    size={14}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                  />
+                  <input
+                    type="text"
+                    autoFocus
+                    disabled={submitting}
+                    placeholder="Enter name"
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        name: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm">
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold text-slate-700">
+                  Description
+                </label>
+                <div className="relative">
+                  <FileText
+                    size={14}
+                    className="pointer-events-none absolute left-3 top-3 text-emerald-600/80"
+                  />
+                  <textarea
+                    rows={3}
+                    disabled={submitting}
+                    placeholder="Enter description..."
+                    value={formData.description}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
+                    className={`${inputClass} resize-none`}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-emerald-100/80 bg-emerald-50/40 px-3 py-2.5">
+                <div>
+                  <p className="text-xs font-semibold text-slate-700">Status</p>
+                  <p className="text-[10px] text-slate-500">
+                    Control availability
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                      formData.isActive
+                        ? "bg-green-100 text-green-800 ring-1 ring-green-300"
+                        : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        formData.isActive ? "bg-green-600" : "bg-slate-400"
+                      }`}
+                    />
+                    {formData.isActive ? "Active" : "Inactive"}
+                  </span>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    disabled={submitting}
+                    aria-checked={formData.isActive}
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        isActive: !prev.isActive,
+                      }))
+                    }
+                    className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${
+                      formData.isActive ? "bg-green-600" : "bg-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${
+                        formData.isActive ? "right-0.5" : "left-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-emerald-100 bg-white px-4 py-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Cancel
             </button>
@@ -316,7 +364,7 @@ const AdditionForm = ({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2 text-[11px] font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? (
                 <Loader2 size={14} className="animate-spin" />

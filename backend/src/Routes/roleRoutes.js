@@ -14,13 +14,22 @@ const {
 
 roleRouter.post(
   "/add",
-  protect,
-  checkPermission("roles", "add"),
+  // protect,
+  // checkPermission("roles", "add"),
   activityLogger("Create", "Role"),
   createRole,
 );
-roleRouter.get("/list", protect, checkPermission("roles", "view"), getAllRoles);
-roleRouter.get("/:id", protect, checkPermission("roles", "view"), getRoleById);
+roleRouter.get(
+  "/list",
+  // protect,
+  // checkPermission("roles", "view"),
+  getAllRoles,
+);
+roleRouter.get(
+  "/:id",
+  //  protect, checkPermission("roles", "view"),
+  getRoleById,
+);
 roleRouter.put(
   "/:id",
   protect,

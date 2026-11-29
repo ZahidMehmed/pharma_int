@@ -9,27 +9,60 @@ const findCategory = (id) => {
 
   return Category.findOne({ CategoryID: id });
 };
+
 const createCategory = async (req, res) => {
   try {
-    const { name, description, isActive } = req.body;
+    const { name, formula, therapeuticClass, description, isActive } = req.body;
 
-    if (!name || !name.trim()) {
+    if (!name || !String(name).trim()) {
       return res.status(400).json({
         success: false,
         message: "Category name is required",
       });
     }
+
+    if (!formula || !String(formula).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Medicine formula (salt) is required",
+      });
+    }
+
+    if (!therapeuticClass || !String(therapeuticClass).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Therapeutic class is required",
+      });
+    }
+
     const category = await Category.create({
-      name,
+      name: String(name).trim(),
+      formula: String(formula).trim(),
+      therapeuticClass: String(therapeuticClass).trim(),
       description,
       isActive,
     });
+
     return res.status(201).json({
       success: true,
       message: "Category created successfully",
       data: category,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Category name or CategoryID already exists",
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: error.message,
@@ -43,11 +76,34 @@ const getAllCategories = async (req, res) => {
 
     const filter = { ...req.dateQuery };
     const status = String(req.query.status || "all").toLowerCase();
+    const search = String(req.query.search || "").trim();
+    const therapeuticClass = String(req.query.therapeuticClass || "").trim();
 
     if (status === "active" || status === "true") {
       filter.isActive = true;
     } else if (status === "inactive" || status === "false") {
       filter.isActive = false;
+    }
+
+    if (therapeuticClass) {
+      const classRegex = new RegExp(
+        therapeuticClass.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i",
+      );
+      filter.therapeuticClass = classRegex;
+    }
+
+    if (search) {
+      const searchRegex = new RegExp(
+        search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i",
+      );
+      filter.$or = [
+        { name: searchRegex },
+        { CategoryID: searchRegex },
+        { formula: searchRegex },
+        { therapeuticClass: searchRegex },
+      ];
     }
 
     const query = Category.find(filter).sort({ createdAt: -1 });
@@ -101,13 +157,18 @@ const getCategoryById = async (req, res) => {
     });
   }
 };
+
 const updateCategory = async (req, res) => {
   try {
-    const { name, description, isActive } = req.body;
+    const { name, formula, therapeuticClass, description, isActive } = req.body;
 
     const updates = {};
 
     if (name !== undefined) updates.name = name;
+    if (formula !== undefined) updates.formula = formula;
+    if (therapeuticClass !== undefined) {
+      updates.therapeuticClass = therapeuticClass;
+    }
     if (description !== undefined) updates.description = description;
     if (isActive !== undefined) updates.isActive = isActive;
 

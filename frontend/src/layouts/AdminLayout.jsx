@@ -108,7 +108,7 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F4FBF7] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -120,7 +120,8 @@ export default function AdminLayout() {
         loggingOut={loggingOut}
       />
 
-      <div className="flex-1 flex flex-col lg:pl-56 min-w-0">
+      {/* Agar aapke SideBar ki width 256px (w-64) hai to lg:pl-64 rakhein, agar 224px (w-56) hai to lg:pl-56 */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-64 transition-[padding] duration-200">
         <Navbar
           onMenuClick={() => setSidebarOpen(true)}
           theme={theme}
@@ -129,32 +130,40 @@ export default function AdminLayout() {
           hideHeader={hideHeader}
         />
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 p-3 sm:p-5 md:p-6">
           {!settings ? (
-            <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+            <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-sm">
               {settingsError ? (
                 <>
-                  <p className="text-sm text-red-500">{settingsError}</p>
+                  <p className="text-xs font-medium text-rose-600">
+                    {settingsError}
+                  </p>
 
                   <button
+                    type="button"
                     onClick={handleRetrySettings}
-                    className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+                    className="rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:to-emerald-700"
                   >
                     Retry
                   </button>
                 </>
               ) : (
                 <>
-                  <Loader2 size={28} className="animate-spin text-blue-600" />
+                  <Loader2
+                    size={28}
+                    className="animate-spin text-emerald-600"
+                  />
 
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Loading system settings...
                   </p>
                 </>
               )}
             </div>
           ) : (
-            <Outlet />
+            <div className="min-w-0 w-full">
+              <Outlet />
+            </div>
           )}
         </main>
       </div>

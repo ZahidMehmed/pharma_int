@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const PurchaseInvoice = require("../ScheemaModals/purchaseInvoiceModal");
 const Supplier = require("../ScheemaModals/supplierModal");
-const Product = require("../ScheemaModals/productModal");
+const Product = require("../ScheemaModals/itemsModal");
 const TransactionRecords = require("../ScheemaModals/Accounts/paymentModal");
 
 const postPurchaseInvoice = async (req, res) => {
@@ -50,20 +50,8 @@ const postPurchaseInvoice = async (req, res) => {
     const total = Number(grandTotal);
     const paid = Number(paidAmount || 0);
 
-    if (
-      !Number.isFinite(total) ||
-      !Number.isFinite(paid) ||
-      total < 0 ||
-      paid < 0 ||
-      paid > total
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid invoice or payment amount",
-      });
-    }
-
     const productQuantities = new Map();
+    const productUnitsPerStrip = new Map();
 
     for (const item of items) {
       if (!item.product || !mongoose.Types.ObjectId.isValid(item.product)) {
@@ -89,6 +77,13 @@ const postPurchaseInvoice = async (req, res) => {
         productId,
         (productQuantities.get(productId) || 0) + quantity,
       );
+
+      const rawUnitsPerStrip = Number(
+        item.unitsPerStrip ?? item.tabletsPerStrip ?? 0,
+      );
+      if (Number.isFinite(rawUnitsPerStrip) && rawUnitsPerStrip > 0) {
+        productUnitsPerStrip.set(productId, rawUnitsPerStrip);
+      }
     }
 
     const supplierData = await Supplier.findById(supplier);
@@ -101,24 +96,38 @@ const postPurchaseInvoice = async (req, res) => {
     }
 
     for (const [productId, quantity] of productQuantities) {
-      const updatedProduct = await Product.findByIdAndUpdate(
-        productId,
-        {
-          $inc: {
-            openingStock: quantity,
-          },
-        },
-        {
-          new: true,
-        },
-      );
+      const existingProduct = await Product.findById(productId);
 
-      if (!updatedProduct) {
+      if (!existingProduct) {
         throw Object.assign(
           new Error(`Product not found with ID: ${productId}`),
           { statusCode: 404 },
         );
       }
+
+      const previousUnitsPerStrip = Number(existingProduct.unitsPerStrip || 0);
+      const nextUnitsPerStrip =
+        productUnitsPerStrip.get(productId) ?? previousUnitsPerStrip;
+
+      const updateOperations = {
+        $inc: {
+          openingStock: quantity,
+        },
+      };
+
+      if (nextUnitsPerStrip !== previousUnitsPerStrip) {
+        updateOperations.$set = {
+          unitsPerStrip: nextUnitsPerStrip,
+        };
+      }
+
+      const updatedProduct = await Product.findByIdAndUpdate(
+        productId,
+        updateOperations,
+        {
+          new: true,
+        },
+      );
 
       const historyId = new mongoose.Types.ObjectId();
 
@@ -126,6 +135,8 @@ const postPurchaseInvoice = async (req, res) => {
         productId,
         quantity,
         historyId,
+        previousUnitsPerStrip,
+        hadUnitsPerStripUpdate: nextUnitsPerStrip !== previousUnitsPerStrip,
       });
 
       await Product.updateOne(
@@ -135,8 +146,9 @@ const postPurchaseInvoice = async (req, res) => {
             stockHistory: {
               _id: historyId,
               productName: updatedProduct.name,
-              adjustmentType: "purchase",
+              adjustmentType: "purchases",
               quantity,
+              unitsPerStrip: nextUnitsPerStrip,
               remaining: updatedProduct.openingStock,
               reason: "Purchase",
               change: quantity,
@@ -221,7 +233,7 @@ const postPurchaseInvoice = async (req, res) => {
 
     const populatedInvoice = await PurchaseInvoice.findById(invoice._id)
       .populate("supplier", "name phone email")
-      .populate("items.product", "name sku");
+      .populate("items.product", "name sku dosageForm strength unitsPerStrip");
 
     return res.status(201).json({
       success: true,
@@ -267,19 +279,24 @@ const postPurchaseInvoice = async (req, res) => {
 
     for (const update of stockUpdates.reverse()) {
       try {
-        await Product.updateOne(
-          { _id: update.productId },
-          {
-            $inc: {
-              openingStock: -update.quantity,
-            },
-            $pull: {
-              stockHistory: {
-                _id: update.historyId,
-              },
+        const rollbackUpdate = {
+          $inc: {
+            openingStock: -update.quantity,
+          },
+          $pull: {
+            stockHistory: {
+              _id: update.historyId,
             },
           },
-        );
+        };
+
+        if (update.hadUnitsPerStripUpdate) {
+          rollbackUpdate.$set = {
+            unitsPerStrip: update.previousUnitsPerStrip,
+          };
+        }
+
+        await Product.updateOne({ _id: update.productId }, rollbackUpdate);
       } catch (rollbackError) {
         console.error("STOCK ROLLBACK ERROR:", rollbackError);
       }
@@ -362,8 +379,11 @@ const getAllPurchaseInvoices = async (req, res) => {
 
     const [invoices, totalInvoices, summaryResult] = await Promise.all([
       PurchaseInvoice.find(query)
-        .populate("supplier", "name phone email")
-        .populate("items.product", "name sku")
+        .populate(
+          "supplier",
+          "name phone email  company_name distributor_name branch_number",
+        )
+        .populate("items.product", "name sku dosageForm strength unitsPerStrip")
         .sort(sortOptions)
         .skip(limit === "all" ? 0 : (page - 1) * Number(limit))
         .limit(limit === "all" ? 0 : Number(limit))
@@ -717,8 +737,11 @@ const getSaleInvoiceById = async (req, res) => {
     }
 
     const invoice = await PurchaseInvoice.findById(id)
-      .populate("supplier", "name phone email address")
-      .populate("items.product", "name sku")
+      .populate(
+        "supplier",
+        "name phone email  company_name distributor_name branch_number",
+      )
+      .populate("items.product", "name sku dosageForm strength unitsPerStrip")
       .populate("returnList.returnedItems.product", "name sku");
 
     if (!invoice) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
-import { Search, Download, RefreshCw } from "lucide-react";
+import { Search, Download, RefreshCw, BarChart3 } from "lucide-react";
 import {
   getAllSaleInvoices,
   getAllSaleReturns,
@@ -33,8 +33,7 @@ const reportCategories = [
       { id: "daily_sales", label: "Daily sales", type: "daily" },
       { id: "weekly_sales", label: "Weekly sales", type: "weekly" },
       { id: "monthly_sales", label: "Monthly sales", type: "monthly" },
-      { id: "customer_sales", label: "Customer sales", type: "customer" },
-      { id: "product_sales", label: "Product sales", type: "product" },
+      { id: "product_sales", label: "Medicines sales", type: "product" },
       { id: "sales_returns", label: "Sales returns" },
     ],
   },
@@ -44,12 +43,12 @@ const reportCategories = [
       { id: "purchases", label: "Purchases" },
       {
         id: "supplier_purchases",
-        label: "Purchase by Supplier",
+        label: "Purchase by Distributors",
         type: "supplier",
       },
       {
         id: "product_purchases",
-        label: "Purchase by Product",
+        label: "Purchase by Medicines",
         type: "product",
       },
       { id: "purchase_returns", label: "Purchase returns" },
@@ -68,7 +67,6 @@ const reportCategories = [
       { id: "stock", label: "Stock" },
       { id: "low_stock", label: "Low stock" },
       { id: "movements", label: "Movements" },
-      { id: "valuation", label: "Valuation" },
     ],
   },
   {
@@ -76,8 +74,7 @@ const reportCategories = [
     options: [
       { id: "customerReceivables", label: "Receivables" },
       { id: "supplierPayables", label: "Payables" },
-      { id: "customerPayments", label: "Customer Payment" },
-      { id: "supplierPayments", label: "Supplier Payment" },
+      { id: "supplierPayments", label: "Distributors Payment" },
     ],
   },
 ];
@@ -721,96 +718,118 @@ export default function BusinessReports() {
         : selectedOption?.label || "Business reports";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] md:p-6 text-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Business reports
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Clear numbers for better decisions
-            </p>
+    <div className="min-h-screen bg-[#F4FBF7] p-3 font-sans text-slate-800 sm:p-5 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20">
+              <BarChart3 size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Business reports
+                </h1>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  {totalRecords} Records
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Clear numbers for better decisions
+              </p>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={handleExportCSV}
             disabled={!data.length}
-            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50 text-xs font-medium px-4 py-2.5 rounded-lg shadow-sm transition-colors inline-flex items-center gap-2"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200/80 bg-white px-4 py-2.5 text-xs font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download size={15} />
             Export CSV
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center gap-3">
-            <div className="w-full sm:w-56">
-              <select
-                value={selectedReport}
-                onChange={(e) => handleReportChange(e.target.value)}
-                className="w-full text-xs font-semibold px-3.5 py-2 border border-slate-200 rounded-lg text-slate-800 bg-white focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all cursor-pointer"
+        <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3.5 border-b border-emerald-100 bg-emerald-50/30 p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
+              <div className="w-full sm:w-56">
+                <select
+                  value={selectedReport}
+                  onChange={(e) => handleReportChange(e.target.value)}
+                  className="w-full cursor-pointer rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                >
+                  {reportCategories.map((group) => (
+                    <optgroup key={group.category} label={group.category}>
+                      {group.options.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              <div className="relative w-full sm:w-72">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                />
+                <input
+                  type="text"
+                  placeholder="Search report"
+                  value={searchTerm}
+                  onChange={(e) =>
+                    updateParams({ search: e.target.value, page: 1 })
+                  }
+                  className="w-full rounded-xl border border-emerald-200/80 bg-white py-2 pl-9 pr-3.5 text-xs text-slate-700 placeholder-slate-400 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRefreshKey((prev) => prev + 1)}
+                disabled={loading || !settingsReady}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {reportCategories.map((group) => (
-                  <optgroup key={group.category} label={group.category}>
-                    {group.options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                {loading && <RefreshCw size={13} className="animate-spin" />}
+                View report
+              </button>
             </div>
 
-            <div className="relative w-full sm:w-72">
-              <Search
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                placeholder="Search report"
-                value={searchTerm}
-                onChange={(e) =>
-                  updateParams({ search: e.target.value, page: 1 })
-                }
-                className="w-full text-xs pl-9 pr-3.5 py-2 border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all bg-white"
-              />
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>{totalRecords} records</span>
             </div>
-
-            <button
-              onClick={() => setRefreshKey((prev) => prev + 1)}
-              disabled={loading || !settingsReady}
-              className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm inline-flex items-center gap-2"
-            >
-              {loading && <RefreshCw size={13} className="animate-spin" />}
-              View report
-            </button>
           </div>
 
-          <div className="px-4 sm:px-5 py-4 flex items-center justify-between">
+          <div className="flex items-center justify-between border-b border-emerald-100/70 bg-white px-4 py-3 sm:px-5">
             <h2 className="text-sm font-bold text-slate-800">{reportTitle}</h2>
-            <span className="text-[11px] text-slate-400">
-              {totalRecords} records
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+              {currency}
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <div className="relative">
               {(loading || !settingsReady) && (
-                <div className="absolute inset-0 z-10 bg-white/60 flex items-center justify-center">
-                  <RefreshCw size={22} className="animate-spin text-blue-600" />
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60">
+                  <RefreshCw
+                    size={22}
+                    className="animate-spin text-emerald-600"
+                  />
                 </div>
               )}
 
               <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-50/70 text-slate-400 font-semibold text-[10px] uppercase border-b border-slate-100">
+                <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                   <tr>
                     {columns.map((column) => (
                       <th
                         key={column.label}
-                        className={`px-5 py-3.5 whitespace-nowrap ${column.right ? "text-center" : ""}`}
+                        className={`whitespace-nowrap px-5 py-3.5 ${column.right ? "text-center" : ""}`}
                       >
                         {column.label}
                       </th>
@@ -818,7 +837,7 @@ export default function BusinessReports() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-emerald-100/70">
                   {data.length ? (
                     data.map((item, index) => (
                       <tr
@@ -835,12 +854,12 @@ export default function BusinessReports() {
                           item.weekStart ||
                           index
                         }
-                        className="hover:bg-slate-50/80 transition-colors"
+                        className="transition-colors duration-150 hover:bg-emerald-50/40"
                       >
                         {columns.map((column) => (
                           <td
                             key={column.label}
-                            className={`px-5 py-3.5 whitespace-nowrap ${column.right ? "text-center  text-slate-900 font-mono" : "text-slate-600"}`}
+                            className={`whitespace-nowrap px-5 py-3.5 ${column.right ? "text-center font-mono font-semibold text-slate-900" : "text-slate-600"}`}
                           >
                             {column.render(item)}
                           </td>
@@ -851,7 +870,7 @@ export default function BusinessReports() {
                     <tr>
                       <td
                         colSpan={Math.max(columns.length, 1)}
-                        className="text-center py-16 text-slate-400 font-medium text-xs"
+                        className="py-16 text-center text-xs font-medium text-slate-400"
                       >
                         {!settingsReady
                           ? "Loading business settings..."

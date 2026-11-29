@@ -1,6 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Search, Eye, Pencil, Trash2 } from "lucide-react";
+import {
+  Search,
+  Eye,
+  Pencil,
+  Trash2,
+  Plus,
+  Building2,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import BrandFormModal from "../Forms/AdditionForm";
 import ViewBrandModal from "../viewModals/AdditionView";
 import DeleteModal from "../viewModals/DeleteModal";
@@ -105,22 +115,24 @@ export default function Brands() {
     try {
       const brandData = { ...data, isActive: getIsActive(data) };
 
+      let result;
       if (modal === "edit") {
-        await dispatch(
+        result = await dispatch(
           updateBrand({
             id: selected?._id ?? selected?.id,
             brandData,
           }),
         ).unwrap();
       } else {
-        await dispatch(registerBrand(brandData)).unwrap();
+        result = await dispatch(registerBrand(brandData)).unwrap();
       }
 
       setModal("");
       setSelected(null);
       await loadBrands();
+      return result ?? { success: true };
     } catch (error) {
-      setActionError(error?.message || "Unable to save brand");
+      throw error;
     } finally {
       setActionLoading(false);
     }
@@ -150,37 +162,59 @@ export default function Brands() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] md:p-6 text-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Brands</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Manage your business records in one place.
-            </p>
+    <div className="min-h-screen bg-[#F4FBF7] p-3 font-sans text-slate-800 sm:p-5 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20">
+              <Building2 size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Medicine Company
+                </h1>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  {total} Total
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Add and manage pharmaceutical companies and manufacturers
+              </p>
+            </div>
           </div>
+
           <button
+            type="button"
             onClick={() => openModal("add")}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-sm"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
           >
-            + Add brand
+            <Plus size={15} />
+            Add company
           </button>
         </div>
 
         {actionError && (
-          <div className="flex justify-between bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded-lg text-xs">
-            {actionError}
-            <button onClick={() => setActionError("")}>Dismiss</button>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 shadow-sm">
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => setActionError("")}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+            >
+              <X size={13} />
+              Dismiss
+            </button>
           </div>
         )}
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100">
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3.5 border-b border-emerald-100 bg-emerald-50/30 p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
               <div className="relative w-full sm:w-64">
                 <Search
                   size={15}
-                  className="absolute left-3 top-2.5 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
                 />
                 <input
                   value={search}
@@ -188,8 +222,8 @@ export default function Brands() {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search brands..."
-                  className="w-full text-xs pl-9 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  placeholder="Search companies..."
+                  className="w-full rounded-xl border border-emerald-200/80 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
                 />
               </div>
 
@@ -199,7 +233,7 @@ export default function Brands() {
                   setStatus(e.target.value);
                   setPage(1);
                 }}
-                className="text-xs border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                className="rounded-xl border border-emerald-200/80 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
               >
                 <option value="all">All statuses</option>
                 <option value="active">Active</option>
@@ -207,59 +241,67 @@ export default function Brands() {
               </select>
 
               <button
+                type="button"
                 onClick={() => setPage(1)}
-                className="text-xs px-3.5 py-2 border border-slate-200 rounded-lg hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
               >
+                <SlidersHorizontal size={13} />
                 Filter
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setSearch("");
                   setStatus("all");
                   setPage(1);
                 }}
-                className="text-xs px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
               >
+                <RotateCcw size={13} />
                 Reset
               </button>
             </div>
 
-            <div className="text-xs text-slate-400 text-right">
-              {total} records
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>{total} records</span>
             </div>
           </div>
 
           <div className="relative overflow-x-auto">
             {loading && brands.length > 0 && (
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-blue-100 z-10 overflow-hidden">
-                <div className="h-full w-1/3 bg-blue-500 animate-[loading_1s_ease-in-out_infinite]" />
+              <div className="absolute left-0 right-0 top-0 z-10 h-0.5 overflow-hidden bg-emerald-100">
+                <div className="h-full w-1/3 animate-[loading_1s_ease-in-out_infinite] bg-gradient-to-r from-green-600 to-emerald-500" />
               </div>
             )}
 
-            <table className="w-full  text-left text-xs text-slate-600">
-              <thead className="bg-slate-50/70 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
+            <table className="w-full text-left text-xs text-slate-600">
+              <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                 <tr>
-                  <th className="px-5 py-3.5 w-[22%] whitespace-nowrap">
+                  <th className="w-[22%] whitespace-nowrap px-5 py-3.5">
                     Name
                   </th>
-                  <th className="px-5 py-3.5 w-[38%] whitespace-nowrap">
+                  <th className="w-[38%] whitespace-nowrap px-5 py-3.5">
                     Description
                   </th>
-                  <th className="px-5 py-3.5 w-[15%] whitespace-nowrap">
-                    Active
+                  <th className="w-[15%] whitespace-nowrap px-5 py-3.5">
+                    Status
                   </th>
-                  <th className="px-5 py-3.5 w-[25%] text-center whitespace-nowrap">
+                  <th className="w-[25%] whitespace-nowrap px-5 py-3.5 text-center">
                     Actions
                   </th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-emerald-100/70">
                 {brands.length === 0 ? (
                   <tr>
-                    <td colSpan="4" className="text-center py-8 text-slate-400">
-                      {loading ? "Loading brands..." : "No brands found."}
+                    <td
+                      colSpan="4"
+                      className="py-10 text-center text-xs text-slate-400"
+                    >
+                      {loading ? "Loading companies..." : "No companies found."}
                     </td>
                   </tr>
                 ) : (
@@ -272,50 +314,58 @@ export default function Brands() {
                     return (
                       <tr
                         key={brand._id || brand.id}
-                        className="hover:bg-slate-50/80 transition-colors duration-150"
+                        className="transition-colors duration-150 hover:bg-emerald-50/40"
                       >
-                        <td className="px-5 py-3.5 font-medium text-slate-800 whitespace-nowrap overflow-hidden text-ellipsis">
+                        <td className="max-w-0 truncate whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">
                           {brand.name}
                         </td>
 
-                        <td className="px-5 py-3.5 text-slate-500 truncate whitespace-nowrap">
+                        <td className="max-w-xs truncate whitespace-nowrap px-5 py-3.5 text-slate-500">
                           {brand.description || "-"}
                         </td>
 
-                        <td className="px-5 py-3.5 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-5 py-3.5">
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                               active
-                                ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                                : "bg-slate-100 text-slate-500 border-slate-200"
+                                ? "bg-green-100 text-green-800 ring-1 ring-green-300"
+                                : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
                             }`}
                           >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                active ? "bg-green-600" : "bg-slate-400"
+                              }`}
+                            />
                             {active ? "Active" : "Inactive"}
                           </span>
                         </td>
 
-                        <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                        <td className="whitespace-nowrap px-5 py-3.5 text-center">
                           <div className="flex justify-center gap-1.5">
                             <button
+                              type="button"
                               onClick={() => openModal("view", brand)}
                               title="View"
-                              className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition-colors"
+                              className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-emerald-700 transition-colors hover:bg-emerald-100"
                             >
-                              <Eye size={15} />
+                              <Eye size={14} />
                             </button>
                             <button
+                              type="button"
                               onClick={() => openModal("edit", brand)}
                               title="Edit"
-                              className="p-2 bg-slate-50 hover:bg-blue-50 text-blue-600 rounded-md border border-slate-200 transition-colors"
+                              className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-green-700 transition-colors hover:bg-green-100"
                             >
-                              <Pencil size={15} />
+                              <Pencil size={14} />
                             </button>
                             <button
+                              type="button"
                               onClick={() => openModal("delete", brand)}
                               title="Delete"
-                              className="p-2 bg-slate-50 hover:bg-blue-50 text-red-600 rounded-md border border-slate-200 transition-colors"
+                              className="rounded-lg border border-rose-200/80 bg-rose-50/50 p-2 text-rose-600 transition-colors hover:bg-rose-100"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={14} />
                             </button>
                           </div>
                         </td>
@@ -350,10 +400,10 @@ export default function Brands() {
         }}
         onSubmit={handleSave}
         initialData={modal === "edit" ? selected : null}
-        title={modal === "edit" ? "Update brand" : "Add brand"}
+        title={modal === "edit" ? "Update Company" : "Add Company"}
         description={
           modal === "edit"
-            ? "Update existing brand details."
+            ? "Update existing Company details."
             : "Fill in the details to save a new brand."
         }
         submitText={
@@ -361,7 +411,7 @@ export default function Brands() {
             ? "Saving..."
             : modal === "edit"
               ? "Save Changes"
-              : "Save brand"
+              : "Save Company"
         }
       />
 

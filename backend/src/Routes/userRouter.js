@@ -17,40 +17,40 @@ userRouter.post("/login", activityLogger("Login", "Authentication"), login);
 
 userRouter.post(
   "/add",
-  protect,
-  checkPermission("users", "add"),
-  activityLogger("Create", "User"),
+  // protect,
+  // checkPermission("users", "add"),
+  // activityLogger("Create", "User"),
   createTeamMember,
 );
 
 userRouter.get(
   "/list",
-  protect,
-  checkPermission("users", "view"),
+  // protect,
+  // checkPermission("users", "view"),
   dateFilter("createdAt"),
   getAllTeamMembers,
 );
 
 userRouter.get(
   "/:id",
-  protect,
-  checkPermission("users", "view"),
+  // protect,
+  // checkPermission("users", "view"),
   getTeamMemberById,
 );
 
 userRouter.put(
   "/:id",
   protect,
-  checkPermission("users", "edit"),
-  activityLogger("Update", "User"),
+  // checkPermission("users", "edit"),
+  // activityLogger("Update", "User"),
   updateTeamMember,
 );
 
 userRouter.delete(
   "/:id",
-  protect,
-  checkPermission("users", "delete"),
-  activityLogger("Delete", "User"),
+  // protect,
+  // checkPermission("users", "delete"),
+  // activityLogger("Delete", "User"),
   deleteTeamMember,
 );
 

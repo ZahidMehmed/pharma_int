@@ -1,20 +1,15 @@
 const mongoose = require("mongoose");
 const SaleInvoice = require("../ScheemaModals/SalesModal");
-const Customer = require("../ScheemaModals/CustomerModal");
-const Product = require("../ScheemaModals/productModal");
-const TransactionRecords = require("../ScheemaModals/Accounts/paymentModal");
+const Product = require("../ScheemaModals/itemsModal");
 
 const postSaleInvoice = async (req, res) => {
   let invoice = null;
-  let account = null;
-  let previousBalance = 0;
-  let accountCreated = false;
-  let transactionId = null;
   const stockUpdates = [];
 
   try {
     const {
-      customer,
+      customerDetails,
+      prescriberDetails,
       items,
       subtotal,
       discountAmount,
@@ -25,15 +20,7 @@ const postSaleInvoice = async (req, res) => {
       invoiceDate,
     } = req.body;
 
-    if (!customer || !mongoose.Types.ObjectId.isValid(customer)) {
-      return res.status(400).json({
-        success: false,
-        message: "customer is required",
-        error: "Invalid customer ID",
-      });
-    }
-
-    if (!Array.isArray(items) || items.length === 0) {
+    if (!Array.isArray(items) || !items.length) {
       return res.status(400).json({
         success: false,
         message: "At least one invoice item is required",
@@ -52,25 +39,31 @@ const postSaleInvoice = async (req, res) => {
 
     if (
       !Number.isFinite(total) ||
-      !Number.isFinite(paid) ||
       total < 0 ||
+      !Number.isFinite(paid) ||
       paid < 0 ||
       paid > total
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid invoice or payment amount",
+        message: "Invalid invoice payment amounts",
+      });
+    }
+
+    if (invoiceDate && isNaN(new Date(invoiceDate).getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid invoice date",
       });
     }
 
     const productQuantities = new Map();
 
     for (const item of items) {
-      if (!item.product || !mongoose.Types.ObjectId.isValid(item.product)) {
+      if (!mongoose.Types.ObjectId.isValid(item.product)) {
         return res.status(400).json({
           success: false,
-          message: "Product is required",
-          error: "Invalid product ID",
+          message: "Valid product is required",
         });
       }
 
@@ -91,14 +84,7 @@ const postSaleInvoice = async (req, res) => {
       );
     }
 
-    const customerData = await Customer.findById(customer);
-
-    if (!customerData) {
-      return res.status(404).json({
-        success: false,
-        message: "Customer not found",
-      });
-    }
+    const saleDate = invoiceDate ? new Date(invoiceDate) : new Date();
 
     for (const [productId, quantity] of productQuantities) {
       const updatedProduct = await Product.findOneAndUpdate(
@@ -107,13 +93,9 @@ const postSaleInvoice = async (req, res) => {
           openingStock: { $gte: quantity },
         },
         {
-          $inc: {
-            openingStock: -quantity,
-          },
+          $inc: { openingStock: -quantity },
         },
-        {
-          new: true,
-        },
+        { new: true },
       );
 
       if (!updatedProduct) {
@@ -127,7 +109,7 @@ const postSaleInvoice = async (req, res) => {
 
         throw Object.assign(
           new Error(
-            `Insufficient stock for ${product.name}. Available stock: ${product.openingStock}, Requested quantity: ${quantity}`,
+            `Insufficient stock for ${product.name}. Available stock: ${product.openingStock || 0}, Requested quantity: ${quantity}`,
           ),
           { statusCode: 400 },
         );
@@ -148,13 +130,13 @@ const postSaleInvoice = async (req, res) => {
             stockHistory: {
               _id: historyId,
               productName: updatedProduct.name,
-              adjustmentType: "sale",
+              adjustmentType: "sales",
               quantity,
-              remaining: updatedProduct.openingStock,
+              unitsPerStrip: updatedProduct.unitsPerStrip || 0,
               reason: "Sale",
               change: -quantity,
-              totoalAfter: updatedProduct.openingStock,
-              date: invoiceDate ? new Date(invoiceDate) : new Date(),
+              totalAfter: updatedProduct.openingStock,
+              date: saleDate,
             },
           },
         },
@@ -164,69 +146,32 @@ const postSaleInvoice = async (req, res) => {
     const remaining = Number((total - paid).toFixed(2));
 
     invoice = await SaleInvoice.create({
-      customer,
+      customerDetails: {
+        name: String(customerDetails?.name || "").trim(),
+        contact: String(customerDetails?.contact || "").trim(),
+        cnic: String(customerDetails?.cnic || "").trim(),
+      },
+      prescriberDetails: {
+        doctorName: String(prescriberDetails?.doctorName || "").trim(),
+        clinicName: String(prescriberDetails?.clinicName || "").trim(),
+        contact: String(prescriberDetails?.contact || "").trim(),
+      },
       items,
-      subtotal,
-      discountAmount,
-      taxAmount,
+      subtotal: Number(subtotal),
+      discountAmount: Number(discountAmount || 0),
+      taxAmount: Number(taxAmount || 0),
       grandTotal: total,
       paidAmount: paid,
       remainingAmount: remaining,
       paymentStatus: remaining === 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
       notes,
-      invoiceDate,
+      invoiceDate: saleDate,
     });
 
-    account = await TransactionRecords.findOne({
-      partyType: "customer",
-      "customer.partyId": customerData._id,
-    });
-
-    if (!account) {
-      const opening = Math.abs(Number(customerData.openingBalance || 0));
-
-      account = new TransactionRecords({
-        partyType: "customer",
-        customer: {
-          partyId: customerData._id,
-          partyName: customerData.name,
-          openingBalance: opening,
-          closingReceivable: -opening,
-          transactions: [],
-        },
-      });
-
-      accountCreated = true;
-    }
-    account.customer.partyName = customerData.name;
-    previousBalance = Number(account.customer.closingReceivable || 0);
-    if (remaining > 0) {
-      const runningBalance = Number((previousBalance + remaining).toFixed(2));
-      account.customer.transactions.push({
-        transactionType: "invoice",
-        direction: "debit",
-        amount: remaining,
-        debit: remaining,
-        credit: 0,
-        runningBalance,
-        paymentMethod: "other",
-        paymentDate: invoiceDate || new Date(),
-        ref: invoice.invoiceNumber,
-        notes: `Sale Invoice ${invoice.invoiceNumber}`,
-      });
-
-      const newTransaction =
-        account.customer.transactions[account.customer.transactions.length - 1];
-
-      transactionId = newTransaction._id;
-      account.customer.closingReceivable = runningBalance;
-    }
-
-    await account.save();
-
-    const populatedInvoice = await SaleInvoice.findById(invoice._id)
-      .populate("customer", "name phone email")
-      .populate("items.product", "name sku");
+    const populatedInvoice = await SaleInvoice.findById(invoice._id).populate(
+      "items.product",
+      "name sku dosageForm strength unitsPerStrip mainCategories",
+    );
 
     return res.status(201).json({
       success: true,
@@ -236,38 +181,12 @@ const postSaleInvoice = async (req, res) => {
   } catch (error) {
     console.error("SALE INVOICE ERROR:", error);
 
-    try {
-      if (accountCreated && account?._id) {
-        await TransactionRecords.deleteOne({
-          _id: account._id,
-        });
-      } else if (account?._id && transactionId) {
-        await TransactionRecords.updateOne(
-          { _id: account._id },
-          {
-            $pull: {
-              "customer.transactions": {
-                _id: transactionId,
-              },
-            },
-            $set: {
-              "customer.closingReceivable": previousBalance,
-            },
-          },
-        );
+    if (invoice?._id) {
+      try {
+        await SaleInvoice.deleteOne({ _id: invoice._id });
+      } catch (rollbackError) {
+        console.error("INVOICE ROLLBACK ERROR:", rollbackError);
       }
-    } catch (rollbackError) {
-      console.error("LEDGER ROLLBACK ERROR:", rollbackError);
-    }
-
-    try {
-      if (invoice?._id) {
-        await SaleInvoice.deleteOne({
-          _id: invoice._id,
-        });
-      }
-    } catch (rollbackError) {
-      console.error("INVOICE ROLLBACK ERROR:", rollbackError);
     }
 
     for (const update of stockUpdates.reverse()) {
@@ -275,13 +194,9 @@ const postSaleInvoice = async (req, res) => {
         await Product.updateOne(
           { _id: update.productId },
           {
-            $inc: {
-              openingStock: update.quantity,
-            },
+            $inc: { openingStock: update.quantity },
             $pull: {
-              stockHistory: {
-                _id: update.historyId,
-              },
+              stockHistory: { _id: update.historyId },
             },
           },
         );
@@ -289,6 +204,7 @@ const postSaleInvoice = async (req, res) => {
         console.error("STOCK ROLLBACK ERROR:", rollbackError);
       }
     }
+
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to post sale invoice",
@@ -300,39 +216,41 @@ const getAllSaleInvoices = async (req, res) => {
   try {
     const {
       search = "",
-      customer,
       paymentStatus,
       sortBy = "createdAt",
       sortOrder = "desc",
     } = req.query;
+
     const { page, limit } = req.pagination;
     const query = { ...req.dateQuery };
+
     if (search.trim()) {
-      const searchRegex = new RegExp(
+      const regex = new RegExp(
         search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         "i",
       );
-      query.$or = [{ invoiceNumber: searchRegex }, { notes: searchRegex }];
+
+      query.$or = [
+        { invoiceNumber: regex },
+        { notes: regex },
+        { "prescriberDetails.doctorName": regex },
+        { "prescriberDetails.clinicName": regex },
+      ];
     }
-    if (customer) {
-      if (!mongoose.Types.ObjectId.isValid(customer)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid customer ID",
-        });
-      }
-      query.customer = new mongoose.Types.ObjectId(customer);
-    }
+
     if (paymentStatus) {
       const allowedStatuses = ["paid", "partial", "unpaid"];
+
       if (!allowedStatuses.includes(paymentStatus)) {
         return res.status(400).json({
           success: false,
           message: "Invalid payment status",
         });
       }
+
       query.paymentStatus = paymentStatus;
     }
+
     const allowedSortFields = [
       "invoiceNumber",
       "invoiceDate",
@@ -346,42 +264,38 @@ const getAllSaleInvoices = async (req, res) => {
       "remainingAmount",
       "paymentStatus",
     ];
+
     const safeSortBy = allowedSortFields.includes(sortBy)
       ? sortBy
       : "createdAt";
+
     const sortOptions = {
       [safeSortBy]: sortOrder === "asc" ? 1 : -1,
     };
+
     const [invoices, totalInvoices, summaryResult] = await Promise.all([
       SaleInvoice.find(query)
-        .populate("customer", "name phone email")
-        .populate("items.product", "name sku")
+        .populate(
+          "items.product",
+          "name sku dosageForm strength unitsPerStrip mainCategories",
+        )
         .sort(sortOptions)
         .skip(limit === "all" ? 0 : (page - 1) * Number(limit))
         .limit(limit === "all" ? 0 : Number(limit))
         .lean(),
+
       SaleInvoice.countDocuments(query),
+
       SaleInvoice.aggregate([
         { $match: query },
         {
           $group: {
             _id: null,
-            totalSales: {
-              $sum: { $ifNull: ["$grandTotal", 0] },
-            },
-            totalPaid: {
-              $sum: { $ifNull: ["$paidAmount", 0] },
-            },
-            totalRemaining: {
-              $sum: { $ifNull: ["$remainingAmount", 0] },
-            },
-            totalReturns: {
-              $sum: { $ifNull: ["$returns", 0] },
-            },
+            totalSales: { $sum: { $ifNull: ["$grandTotal", 0] } },
+            totalPaid: { $sum: { $ifNull: ["$paidAmount", 0] } },
+            totalRemaining: { $sum: { $ifNull: ["$remainingAmount", 0] } },
+            totalReturns: { $sum: { $ifNull: ["$returns", 0] } },
             totalInvoices: { $sum: 1 },
-            totalCustomers: {
-              $addToSet: "$customer",
-            },
             paidInvoices: {
               $sum: {
                 $cond: [{ $eq: ["$paymentStatus", "paid"] }, 1, 0],
@@ -406,11 +320,8 @@ const getAllSaleInvoices = async (req, res) => {
             totalPaid: 1,
             totalRemaining: 1,
             totalReturns: 1,
-            netSales: {
-              $subtract: ["$totalSales", "$totalReturns"],
-            },
+            netSales: { $subtract: ["$totalSales", "$totalReturns"] },
             totalInvoices: 1,
-            totalCustomers: { $size: "$totalCustomers" },
             paidInvoices: 1,
             partialInvoices: 1,
             unpaidInvoices: 1,
@@ -426,7 +337,6 @@ const getAllSaleInvoices = async (req, res) => {
       totalReturns: 0,
       netSales: 0,
       totalInvoices: 0,
-      totalCustomers: 0,
       paidInvoices: 0,
       partialInvoices: 0,
       unpaidInvoices: 0,
@@ -491,7 +401,7 @@ const returnSaleInvoice = async (req, res) => {
       });
     }
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (!Array.isArray(items) || !items.length) {
       return res.status(400).json({
         success: false,
         message: "Return products are required",
@@ -515,14 +425,6 @@ const returnSaleInvoice = async (req, res) => {
 
       const returnInvoiceNumber = `RETURN-${String(nextNumber).padStart(2, "0")}`;
 
-      const customer = await Customer.findById(invoice.customer).session(
-        session,
-      );
-
-      if (!customer) {
-        throw new Error("Invoice customer not found");
-      }
-
       const soldQuantities = new Map();
 
       for (const item of invoice.items) {
@@ -536,14 +438,13 @@ const returnSaleInvoice = async (req, res) => {
 
       const returnedQuantities = new Map();
 
-      for (const returnRecord of invoice.returnList || []) {
-        for (const returnedItem of returnRecord.returnedItems || []) {
-          const productId = String(returnedItem.product);
+      for (const record of invoice.returnList || []) {
+        for (const item of record.returnedItems || []) {
+          const productId = String(item.product);
 
           returnedQuantities.set(
             productId,
-            (returnedQuantities.get(productId) || 0) +
-              Number(returnedItem.quantity),
+            (returnedQuantities.get(productId) || 0) + Number(item.quantity),
           );
         }
       }
@@ -551,7 +452,7 @@ const returnSaleInvoice = async (req, res) => {
       const currentQuantities = new Map();
 
       for (const item of items) {
-        if (!item.product || !mongoose.Types.ObjectId.isValid(item.product)) {
+        if (!mongoose.Types.ObjectId.isValid(item.product)) {
           throw new Error("Invalid return product ID");
         }
 
@@ -578,31 +479,31 @@ const returnSaleInvoice = async (req, res) => {
 
         if (quantity > availableToReturn) {
           throw new Error(
-            `Return quantity exceeds sold quantity. Product ID: ${productId}, Available to return: ${availableToReturn}, Requested: ${quantity}`,
+            `Return quantity exceeds sold quantity. Available: ${availableToReturn}, Requested: ${quantity}`,
           );
         }
 
         const product = await Product.findById(productId).session(session);
 
         if (!product) {
-          throw new Error(`Product not found: ${productId}`);
+          throw new Error("Product not found");
         }
+
+        const nextStock = Number(product.currentStock || 0) + quantity;
 
         const updatedProduct = await Product.findByIdAndUpdate(
           productId,
           {
-            $inc: {
-              openingStock: quantity,
-            },
+            $inc: { currentStock: quantity },
             $push: {
               stockHistory: {
                 productName: product.name,
-                adjustmentType: "sale-retuns",
+                adjustmentType: "sale-returns",
                 quantity,
-                remaining: Number(product.openingStock) + quantity,
+                unitsPerStrip: product.unitsPerStrip || 0,
                 reason: "Sale Return",
                 change: quantity,
-                totoalAfter: Number(product.openingStock) + quantity,
+                totalAfter: nextStock,
                 date: new Date(returnDate),
               },
             },
@@ -645,43 +546,6 @@ const returnSaleInvoice = async (req, res) => {
 
       await invoice.save({ session });
 
-      const account = await TransactionRecords.findOne({
-        partyType: "customer",
-        "customer.partyId": customer._id,
-      }).session(session);
-
-      if (!account) {
-        throw new Error("Customer transaction record not found");
-      }
-
-      if (
-        account.partyType !== "customer" ||
-        String(account.customer.partyId) !== String(customer._id)
-      ) {
-        throw new Error("Customer ledger verification failed");
-      }
-
-      const previousBalance = Number(account.customer.closingReceivable || 0);
-
-      const runningBalance = Number((previousBalance - amount).toFixed(2));
-
-      account.customer.transactions.push({
-        transactionType: "invoiceReturn",
-        direction: "credit",
-        amount,
-        debit: 0,
-        credit: amount,
-        runningBalance,
-        paymentMethod: "other",
-        paymentDate: new Date(returnDate),
-        ref: returnInvoiceNumber,
-        notes: `Return against Sale Invoice ${invoice.invoiceNumber}`,
-      });
-
-      account.customer.closingReceivable = runningBalance;
-
-      await account.save({ session });
-
       result = {
         returnInvoiceNumber,
         originalSaleInvoiceNumber: invoice.invoiceNumber,
@@ -722,8 +586,7 @@ const getSaleInvoiceById = async (req, res) => {
     }
 
     const invoice = await SaleInvoice.findById(id)
-      .populate("customer", "name phone email address")
-      .populate("items.product", "name sku")
+      .populate("items.product", "name sku dosageForm strength unitsPerStrip")
       .populate("returnList.returnedItems.product", "name sku");
 
     if (!invoice) {
@@ -744,6 +607,7 @@ const getSaleInvoiceById = async (req, res) => {
     });
   }
 };
+
 const getAllSaleReturns = async (req, res) => {
   try {
     const { search = "", sortBy = "createdAt", sortOrder = "desc" } = req.query;
@@ -757,20 +621,15 @@ const getAllSaleReturns = async (req, res) => {
     };
 
     if (search.trim()) {
+      const regex = new RegExp(
+        search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i",
+      );
+
       query.$or = [
-        { invoiceNumber: { $regex: search.trim(), $options: "i" } },
-        {
-          "returnList.returnInvoiceNumber": {
-            $regex: search.trim(),
-            $options: "i",
-          },
-        },
-        {
-          "returnList.originalSaleInvoiceNumber": {
-            $regex: search.trim(),
-            $options: "i",
-          },
-        },
+        { invoiceNumber: regex },
+        { "returnList.returnInvoiceNumber": regex },
+        { "returnList.originalSaleInvoiceNumber": regex },
       ];
     }
 
@@ -786,18 +645,13 @@ const getAllSaleReturns = async (req, res) => {
       ? sortBy
       : "createdAt";
 
-    const sortOptions = {
-      [safeSortBy]: sortOrder === "asc" ? 1 : -1,
-    };
-
     const [invoices, totalCount] = await Promise.all([
       SaleInvoice.find(query)
-        .populate("customer", "name phone email address")
         .populate("returnList.returnedItems.product", "name sku")
-        .select("_id invoiceNumber customer returnList createdAt")
-        .sort(sortOptions)
-        .skip((page - 1) * limit)
-        .limit(limit)
+        .select("_id invoiceNumber prescriberDetails returnList createdAt")
+        .sort({ [safeSortBy]: sortOrder === "asc" ? 1 : -1 })
+        .skip(limit === "all" ? 0 : (page - 1) * Number(limit))
+        .limit(limit === "all" ? 0 : Number(limit))
         .lean(),
 
       SaleInvoice.countDocuments(query),
@@ -808,25 +662,32 @@ const getAllSaleReturns = async (req, res) => {
         .filter((item) => {
           if (!dateRange) return true;
 
-          const returnDate = new Date(item.returnDate);
+          const date = new Date(item.returnDate);
 
-          if (dateRange.$gte && returnDate < dateRange.$gte) return false;
-          if (dateRange.$lte && returnDate > dateRange.$lte) return false;
+          if (dateRange.$gte && date < dateRange.$gte) return false;
+          if (dateRange.$lte && date > dateRange.$lte) return false;
 
           return true;
         })
         .map((item) => ({
           ...item,
           originalInvoiceId: invoice._id,
-          customer: invoice.customer,
+          prescriberDetails: invoice.prescriberDetails,
           originalSaleInvoiceNumber: invoice.invoiceNumber,
         })),
     );
 
+    const totalPages =
+      limit === "all"
+        ? totalCount > 0
+          ? 1
+          : 0
+        : Math.ceil(totalCount / Number(limit));
+
     return res.status(200).json({
       success: true,
       currentPage: page,
-      totalPages: Math.ceil(totalCount / limit),
+      totalPages,
       totalReturns: totalCount,
       data: returns,
     });
@@ -837,6 +698,7 @@ const getAllSaleReturns = async (req, res) => {
     });
   }
 };
+
 module.exports = {
   postSaleInvoice,
   getAllSaleInvoices,

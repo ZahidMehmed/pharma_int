@@ -1,158 +1,392 @@
-import { X } from "lucide-react";
+import React from "react";
 import { useSelector } from "react-redux";
+import {
+  X,
+  Pill,
+  FlaskConical,
+  Barcode,
+  Hash,
+  Calendar,
+  Package,
+  AlertTriangle,
+  CheckCircle2,
+  Edit3,
+  Layers,
+  Building2,
+  Scale,
+  TrendingUp,
+  FileText,
+  ImageOff,
+  Stethoscope,
+} from "lucide-react";
+
+const getName = (val) => (typeof val === "object" ? val?.name : val) || "-";
+
+const formatExpiry = (dateVal) => {
+  if (!dateVal) return { label: "Not specified", status: "none" };
+  const parsed = new Date(dateVal);
+  if (Number.isNaN(parsed.getTime()))
+    return { label: "Not specified", status: "none" };
+
+  const diffDays = Math.ceil((parsed - new Date()) / 86400000);
+  const label = parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+
+  if (diffDays < 0) return { label: `${label} (Expired)`, status: "expired" };
+  if (diffDays <= 60)
+    return { label: `${label} (${diffDays}d left)`, status: "soon" };
+  return { label, status: "valid" };
+};
+
+const getItemPackSummary = (product) => {
+  const form = product?.dosageForm || "Medicine";
+  const isStrip = form === "Tablet" || form === "Capsule";
+
+  if (isStrip) {
+    const count = Number(product?.unitsPerStrip || product?.packSize || 0);
+    const mainText =
+      count > 0 ? `${count} ${form.toLowerCase()}s / strip` : "Not specified";
+    return {
+      title: `Per Strip (${form})`,
+      mainText,
+      note: product?.packNotes || "",
+    };
+  }
+
+  const size = String(product?.packSize || "").trim();
+  const unit = String(product?.packUnit || "").trim();
+  const mainText = size || unit ? `${size} ${unit}`.trim() : "Not specified";
+  return {
+    title: `Per ${form} Info`,
+    mainText,
+    note: product?.packNotes || "",
+  };
+};
+
 export default function ViewProductModal({ product, onClose, onEdit }) {
-  const settings = useSelector(
-    (state) => state.businessSettings?.settings || {},
-  );
-  const business = settings.businessDetails || {};
-  const currency = business.currency || "PKR";
+  const currency =
+    useSelector(
+      (s) => s.businessSettings?.settings?.businessDetails?.currency,
+    ) || "PKR";
 
   if (!product) return null;
 
+  const isActive =
+    typeof product.isActive === "boolean"
+      ? product.isActive
+      : String(product.status || "Active").toLowerCase() === "active";
+
+  const stock = Number(product.openingStock ?? product.stock ?? 0);
+  const minStock = Number(product.minimumStock ?? 0);
+  const isOut = stock <= 0;
+  const isLow = !isOut && minStock > 0 && stock <= minStock;
+
+  const purchasePrice = Number(product.purchasePrice || 0);
+  const salePrice = Number(product.salePrice || 0);
+  const profit = salePrice - purchasePrice;
+  const margin =
+    purchasePrice > 0 ? ((profit / purchasePrice) * 100).toFixed(1) : null;
+
+  const expiry = formatExpiry(product.expiryDate);
+  const packInfo = getItemPackSummary(product);
+
+  const stockBadge = isOut
+    ? {
+        cls: "bg-rose-50 text-rose-700 ring-rose-200",
+        Icon: AlertTriangle,
+        text: "Out of Stock",
+      }
+    : isLow
+      ? {
+          cls: "bg-amber-50 text-amber-700 ring-amber-200",
+          Icon: AlertTriangle,
+          text: "Low Stock",
+        }
+      : {
+          cls: "bg-green-100 text-green-800 ring-green-300",
+          Icon: CheckCircle2,
+          text: "In Stock",
+        };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-      {/* MODAL CONTAINER */}
-      <div className="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] my-auto animate-in fade-in zoom-in-95 duration-150">
-        {/* HEADER */}
-        <div className="bg-white ms-3  py-3 border-b border-slate-200 flex items-center justify-between sticky top-0 z-10 shrink-0">
-          <div>
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
-              Product Details
-            </span>
-            <h5 className="text-small sm:text-small font-bold text-slate-900 tracking-tight mt-1">
-              {product.name || "Untitled Product"}
-            </h5>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
+      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between gap-3 bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-4 py-3 text-white sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30">
+              <Pill size={18} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-100">
+                  Medicine Details
+                </span>
+                {product.dosageForm && (
+                  <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-semibold">
+                    {product.dosageForm}
+                  </span>
+                )}
+                {product.strength && (
+                  <span className="rounded bg-emerald-950/25 px-2 py-0.5 font-mono text-[10px] font-semibold">
+                    {product.strength}
+                  </span>
+                )}
+              </div>
+              <h2 className="truncate text-sm font-bold sm:text-base">
+                {product.name || "Untitled Medicine"}
+              </h2>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-red-400 hover:text-red-700 w-8 h-8 rounded-full flex items-center justify-center transition-colors text-lg font-bold"
+            className="rounded-xl bg-white/10 p-1.5 text-white/85 transition hover:bg-white/20 hover:text-white"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* BODY (SCROLLABLE AREA) */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-            {/* IMAGE SECTION (4 COLUMNS ON DESKTOP) */}
-            <div className="md:col-span-5 flex flex-col items-center">
-              <div className="w-full aspect-square bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex items-center justify-center p-2 relative group">
-                {product.image ? (
-                  <img
-                    src={product.image}
-                    alt={product.name || "Product"}
-                    className="w-full h-full object-contain rounded-lg transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-slate-400 p-4 text-center">
-                    <svg
-                      className="w-12 h-12 mb-2 text-slate-300"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="1.5"
-                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                      />
-                    </svg>
-                    <span className="text-xs font-medium text-slate-400">
-                      No Image Available
-                    </span>
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 overflow-y-auto p-4 md:grid-cols-12">
+          <div className="space-y-3 md:col-span-4">
+            <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/80 bg-white p-3 shadow-sm">
+              {product.image ? (
+                <img
+                  src={product.image}
+                  alt={product.name || "Medicine"}
+                  className="h-full w-full rounded-xl object-contain"
+                />
+              ) : (
+                <div className="flex flex-col items-center text-slate-400">
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-500">
+                    <ImageOff size={20} />
                   </div>
-                )}
-              </div>
+                  <span className="text-xs font-medium">No Image</span>
+                </div>
+              )}
+              <span
+                className={`absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ${
+                  isActive
+                    ? "bg-green-100 text-green-800 ring-green-300"
+                    : "bg-slate-100 text-slate-600 ring-slate-200"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-green-600" : "bg-slate-400"}`}
+                />
+                {isActive ? "Active" : "Inactive"}
+              </span>
             </div>
 
-            {/* DETAILS SECTION (7 COLUMNS ON DESKTOP) */}
-            <div className="md:col-span-7 bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm space-y-4">
-              {/* DETAILS GRID */}
-              <div className="grid grid-cols-2 gap-4 text-xs">
-                <div className="col-span-2">
-                  <p className="text-[11px] font-medium text-slate-400 mb-0.5">
-                    Product Name
-                  </p>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {product.name || "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-slate-400 mb-0.5">
-                    SKU / Code
-                  </p>
-                  <p className="text-xs font-bold text-slate-800 font-mono bg-slate-100 inline-block px-2 py-0.5 rounded">
-                    {product.sku || "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-slate-400 mb-0.5">
-                    Status
-                  </p>
+            <div className="rounded-xl border border-emerald-200/80 bg-white p-3 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  Current Stock
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${stockBadge.cls}`}
+                >
+                  <stockBadge.Icon size={10} />
+                  {stockBadge.text}
+                </span>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between">
+                <div className="flex items-baseline gap-1.5">
                   <span
-                    className={`inline-block px-2 py-0.5 text-[11px] font-semibold rounded border ${
-                      product.status === "Active" || !product.status
-                        ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                        : "bg-slate-100 text-slate-600 border-slate-200"
+                    className={`text-2xl font-extrabold ${
+                      isOut
+                        ? "text-rose-600"
+                        : isLow
+                          ? "text-amber-600"
+                          : "text-emerald-700"
                     }`}
                   >
-                    {product.status || "Active"}
+                    {stock}
                   </span>
+                  <span className="text-xs text-slate-500">items</span>
                 </div>
-                <div className="bg-blue-50/50 p-2.5 rounded-lg border border-blue-100">
-                  <p className="text-[11px] font-medium text-blue-600 mb-0.5">
-                    Sale Price
-                  </p>
-                  <p className="text-sm font-bold text-blue-900">
-                    {currency} {parseFloat(product.salePrice || 0).toFixed(2)}
-                  </p>
-                </div>
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                  <p className="text-[11px] font-medium text-slate-500 mb-0.5">
-                    Purchase Price
-                  </p>
-                  <p className="text-sm font-bold text-slate-700">
-                    {currency}{" "}
-                    {parseFloat(product.purchasePrice || 0).toFixed(2)}
-                  </p>
-                </div>
-                <div className="col-span-2">
-                  <p className="text-[11px] font-medium text-slate-400 mb-1">
-                    Stock Availability
-                  </p>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg border ${
-                      Number(product.stock) <= 0
-                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    }`}
-                  >
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        Number(product.stock) <= 0
-                          ? "bg-amber-500"
-                          : "bg-emerald-500"
-                      }`}
-                    />
-                    {product.stock || 0} units available
-                  </span>
-                </div>
-                <div className="col-span-2 pt-2 border-t border-slate-100">
-                  <p className="text-[11px] font-medium text-slate-400 mb-1">
-                    Description
-                  </p>
-                  <p className="text-xs text-slate-600 leading-relaxed max-h-24 overflow-y-auto">
-                    {product.description ||
-                      "No description available for this product."}
-                  </p>
-                </div>
+                <span className="text-[10px] text-slate-500">
+                  Min: <strong className="text-slate-700">{minStock}</strong>
+                </span>
               </div>
             </div>
           </div>
+
+          <div className="space-y-3 md:col-span-8">
+            <div className="rounded-xl border border-emerald-200/80 bg-white p-3 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                    {packInfo.title}
+                  </p>
+                  <p className="mt-0.5 text-xs font-extrabold text-slate-800">
+                    {packInfo.mainText}
+                  </p>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
+                  Per-item info
+                </span>
+              </div>
+              {packInfo.note && (
+                <p className="mt-1.5 rounded-lg bg-emerald-50/40 px-2.5 py-1.5 text-[11px] text-slate-600">
+                  {packInfo.note}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                Clinical & Identification
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="rounded-xl border border-emerald-100/80 bg-emerald-50/30 px-3 py-2 sm:col-span-2">
+                  <p className="flex items-center gap-1 mb-0 text-[10px] text-slate-500">
+                    <FlaskConical size={11} className="text-emerald-600" />
+                    Generic Name / Formula
+                  </p>
+                  <p className=" text-xs font-bold text-slate-800">
+                    {product.genericName || getName(product.category)}
+                  </p>
+                  <p className="flex items-center gap-1 mb-0 text-[10px] text-slate-500">
+                    <Stethoscope size={11} className="text-emerald-600" />
+                    Therapeutic Class
+                  </p>
+                  <p className=" text-xs font-bold text-slate-800">
+                    {product?.category?.therapeuticClass ||
+                      getName(product.category)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-100/80 bg-emerald-50/30 px-3 py-2">
+                  <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                    <Hash size={11} className="text-emerald-600" />
+                    SKU Code
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs font-bold text-slate-800">
+                    {product.sku || "-"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-100/80 bg-emerald-50/30 px-3 py-2">
+                  <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                    <Barcode size={11} className="text-emerald-600" />
+                    Barcode
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs font-semibold text-slate-700">
+                    {product.barcode || "-"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-100/80 bg-emerald-50/30 px-3 py-2">
+                  <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                    <Package size={11} className="text-emerald-600" />
+                    Batch Number
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs font-semibold text-slate-800">
+                    {product.batchNumber || "-"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-100/80 bg-emerald-50/30 px-3 py-2">
+                  <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                    <Calendar size={11} className="text-emerald-600" />
+                    Expiry Date
+                  </p>
+                  <p
+                    className={`mt-0.5 text-xs font-semibold ${
+                      expiry.status === "expired"
+                        ? "text-rose-600"
+                        : expiry.status === "soon"
+                          ? "text-amber-600"
+                          : "text-slate-800"
+                    }`}
+                  >
+                    {expiry.label}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/70 to-white p-3 shadow-sm">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  Pricing & Margin
+                </span>
+                {margin !== null && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-800">
+                    <TrendingUp size={10} />
+                    {margin}% Margin
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-xl border border-emerald-100 bg-white px-2.5 py-2">
+                  <p className="text-[10px] text-slate-500">Purchase</p>
+                  <p className="mt-0.5 text-xs font-bold text-slate-800 sm:text-sm">
+                    {currency} {purchasePrice.toFixed(2)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-2.5 py-2">
+                  <p className="text-[10px] font-semibold text-emerald-700">
+                    Sale
+                  </p>
+                  <p className="mt-0.5 text-xs font-extrabold text-green-800 sm:text-sm">
+                    {currency} {salePrice.toFixed(2)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-100 bg-white px-2.5 py-2">
+                  <p className="text-[10px] text-slate-500">Profit</p>
+                  <p
+                    className={`mt-0.5 text-xs font-bold sm:text-sm ${profit >= 0 ? "text-emerald-700" : "text-rose-600"}`}
+                  >
+                    {currency} {profit.toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-sm">
+                <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                  <Layers size={11} className="text-emerald-600" />
+                  Form
+                </p>
+                <p className="mt-0.5 truncate text-xs font-semibold text-slate-800">
+                  {product.dosageForm || "-"}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-sm">
+                <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                  <Building2 size={11} className="text-emerald-600" />
+                  Company
+                </p>
+                <p className="mt-0.5 truncate text-xs font-semibold text-slate-800">
+                  {getName(product.brand)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-sm">
+                <p className="flex items-center gap-1 text-[10px] text-slate-500">
+                  <Scale size={11} className="text-emerald-600" />
+                  Unit
+                </p>
+                <p className="mt-0.5 truncate text-xs font-semibold text-slate-800">
+                  {getName(product.unit)}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+              <p className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+                <FileText size={11} className="text-emerald-600" />
+                Notes / Description
+              </p>
+              <p className="mt-1 max-h-16 overflow-y-auto rounded-xl border border-emerald-100/80 bg-emerald-50/30 px-3 py-1.5 text-xs text-slate-700">
+                {product.description || "No description available."}
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="bg-white px-5 sm:px-6 py-3.5 border-t border-slate-200 flex items-center justify-end gap-2 sticky bottom-0 z-10 shrink-0">
+
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-emerald-100 bg-white px-4 py-2.5 sm:px-5">
           {onEdit && (
             <button
               type="button"
@@ -160,28 +394,16 @@ export default function ViewProductModal({ product, onClose, onEdit }) {
                 onClose();
                 onEdit(product);
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2 text-[11px] font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
             >
-              <svg
-                className="w-3.5 h-3.5 text-slate-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                />
-              </svg>
+              <Edit3 size={13} />
               Edit Record
             </button>
           )}
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-white bg-red-800 hover:bg-red-900 active:red-black rounded-lg transition-colors shadow-sm"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50"
           >
             Close
           </button>

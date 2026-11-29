@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Search, Loader2, View } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Loader2,
+  Eye,
+  ReceiptText,
+  RotateCcw,
+} from "lucide-react";
 import InvoiceForm from "../Forms/InvoiceForm";
 import ViewInvoiceModal from "../viewModals/InvoiceModal";
 import {
@@ -175,12 +182,14 @@ export default function PurchaseInvoices() {
       ),
     }));
   };
+
   const handleRemoveItem = (id) => {
     setFormData((prev) => ({
       ...prev,
       items: prev.items.filter((item) => (item.product || item.id) !== id),
     }));
   };
+
   const subtotal = formData.items.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
     0,
@@ -219,51 +228,113 @@ export default function PurchaseInvoices() {
     setRefresh((prev) => prev + 1);
   };
 
+  const getPaymentBadge = (paymentStatus) => {
+    if (paymentStatus === "paid") {
+      return {
+        label: "Paid",
+        badgeClass: "bg-green-100 text-green-800 ring-1 ring-green-300",
+        dotClass: "bg-green-600",
+      };
+    }
+
+    if (paymentStatus === "partial") {
+      return {
+        label: "Partial",
+        badgeClass: "bg-amber-50 text-amber-700 ring-1 ring-amber-300",
+        dotClass: "bg-amber-500",
+      };
+    }
+
+    return {
+      label: "Unpaid",
+      badgeClass: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+      dotClass: "bg-rose-500",
+    };
+  };
+
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] p-4 font-sans text-slate-800 sm:p-6">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              Purchases &amp; bills
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Posted supplier bills and purchase transactions.
-            </p>
+    <div className="min-h-screen bg-[#F4FBF7] p-3 font-sans text-slate-800 sm:p-5 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20">
+              <ReceiptText size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Purchases &amp; bills
+                </h1>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  {totalInvoices} Total
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Posted supplier bills and purchase transactions
+              </p>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={() => {
               setFormData(emptyForm);
               setSearchQuery("");
               setIsAddModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
           >
-            <Plus className="h-4 w-4" />
+            <Plus size={15} />
             New purchase
           </button>
         </div>
 
-        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 p-3 sm:p-4">
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) =>
-                  updateParams({ search: e.target.value, page: 1 })
-                }
-                placeholder="Search invoice or supplier..."
-                className="w-full rounded-md border border-slate-200 bg-white py-1.5 pl-9 pr-3 text-xs text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
-              />
+        <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3.5 border-b border-emerald-100 bg-emerald-50/30 p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
+              <div className="relative w-full sm:w-72">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                />
+                <input
+                  value={search}
+                  onChange={(e) =>
+                    updateParams({ search: e.target.value, page: 1 })
+                  }
+                  placeholder="Search invoice or supplier..."
+                  className="w-full rounded-xl border border-emerald-200/80 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                />
+              </div>
+
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => updateParams({ search: "", page: 1 })}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                >
+                  <RotateCcw size={13} />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>{totalInvoices} records</span>
             </div>
           </div>
 
           <div className="w-full overflow-x-auto">
             <div className="relative">
+              {loading && (
+                <div className="absolute left-0 right-0 top-0 z-10 h-0.5 overflow-hidden bg-emerald-100">
+                  <div className="h-full w-1/3 animate-[loading_1s_ease-in-out_infinite] bg-gradient-to-r from-green-600 to-emerald-500" />
+                </div>
+              )}
+
               <table className="w-full table-auto text-left text-xs text-slate-600">
-                <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase text-slate-400">
+                <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                   <tr>
                     {[
                       "Invoice",
@@ -275,7 +346,7 @@ export default function PurchaseInvoices() {
                     ].map((h) => (
                       <th
                         key={h}
-                        className={`whitespace-nowrap px-4 py-3 ${
+                        className={`whitespace-nowrap px-5 py-3.5 ${
                           ["Total", "Action", "Status"].includes(h)
                             ? "text-center"
                             : ""
@@ -287,14 +358,14 @@ export default function PurchaseInvoices() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-emerald-100/70">
                   {invoices.length === 0 && loading ? (
                     <tr>
                       <td
                         colSpan="6"
-                        className="h-[360px] text-center text-slate-400"
+                        className="h-[320px] text-center text-slate-400"
                       >
-                        <Loader2 className="mr-2 inline h-4 w-4 animate-spin text-blue-600" />
+                        <Loader2 className="mr-2 inline h-4 w-4 animate-spin text-emerald-600" />
                         Loading purchase invoices...
                       </td>
                     </tr>
@@ -302,56 +373,63 @@ export default function PurchaseInvoices() {
                     <tr>
                       <td
                         colSpan="6"
-                        className="h-[360px] text-center text-slate-400"
+                        className="h-[320px] text-center text-slate-400"
                       >
                         No purchase invoices found.
                       </td>
                     </tr>
                   ) : (
-                    invoices.map((inv) => (
-                      <tr key={inv._id} className="hover:bg-slate-50/80">
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-blue-600">
-                          {inv.invoiceNumber}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                          {formatDate(inv.invoiceDate)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
-                          {inv.supplier?.name || ""}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-center font-semibold text-slate-800">
-                          {Number(inv.grandTotal || 0).toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                          })}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-center">
-                          <span className="inline-block rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
-                            {inv.paymentStatus === "paid"
-                              ? "Paid"
-                              : inv.paymentStatus === "partial"
-                                ? "Partial"
-                                : "Unpaid"}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-center">
-                          <button
-                            onClick={() => handleView(inv._id)}
-                            className="inline-flex items-center font-semibold text-blue-600 hover:text-blue-800"
-                          >
-                            <View size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    invoices.map((inv) => {
+                      const badge = getPaymentBadge(inv.paymentStatus);
+
+                      return (
+                        <tr
+                          key={inv._id}
+                          className="transition-colors duration-150 hover:bg-emerald-50/40"
+                        >
+                          <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-emerald-700">
+                            {inv.invoiceNumber}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3.5 text-slate-500">
+                            {formatDate(inv.invoiceDate)}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-800">
+                            {inv.supplier?.name || "-"}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3.5 text-center font-semibold text-slate-800">
+                            {Number(inv.grandTotal || 0).toLocaleString(
+                              "en-US",
+                              {
+                                minimumFractionDigits: 2,
+                              },
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3.5 text-center">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${badge.badgeClass}`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${badge.dotClass}`}
+                              />
+                              {badge.label}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3.5 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleView(inv._id)}
+                              title="View Invoice"
+                              className="inline-flex items-center justify-center rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-emerald-700 transition-colors hover:bg-emerald-100"
+                            >
+                              <Eye size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
-
-              {loading && invoices.length > 0 && (
-                <div className="absolute right-3 top-3">
-                  <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                </div>
-              )}
             </div>
           </div>
 
@@ -377,7 +455,7 @@ export default function PurchaseInvoices() {
         title="Create a purchase"
         subtitle="Add products, confirm payment, and post your purchase bill."
         submitButtonText="Post purchase"
-        partyTypeLabel="Supplier"
+        partyTypeLabel="distributor"
         partyOptions={suppliers}
         formData={formData}
         onFieldChange={(field, value) =>
@@ -394,9 +472,9 @@ export default function PurchaseInvoices() {
 
       {showViewModal &&
         (detailsLoading ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm">
-            <div className="flex items-center gap-2 rounded-lg bg-white px-6 py-4 text-xs font-semibold text-slate-700 shadow-xl">
-              <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-white px-6 py-4 text-xs font-semibold text-slate-700 shadow-xl">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
               Loading purchase invoice...
             </div>
           </div>

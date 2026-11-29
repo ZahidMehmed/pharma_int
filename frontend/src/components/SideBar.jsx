@@ -1,10 +1,8 @@
+import React, { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   ShoppingBag,
-  Grid,
-  Users,
-  ShoppingCart,
   LogOut,
   X,
   FileText,
@@ -25,31 +23,42 @@ import {
   ArrowRight,
   Loader2,
   Power,
+  Pill,
+  Stethoscope,
+  Search,
+  ChevronDown,
+  Sparkles,
 } from "lucide-react";
 
 const menuGroups = [
   {
     title: "Workspace",
+    badge: "Core",
     items: [
       { icon: LayoutDashboard, label: "Overview", path: "/" },
       { icon: FileText, label: "Sales & invoices", path: "/sales-invoices" },
       { icon: ShoppingBag, label: "Purchases", path: "/purchases" },
-      { icon: Users, label: "Customers", path: "/customers" },
-      { icon: Truck, label: "Suppliers", path: "/suppliers" },
+      { icon: Truck, label: "Distributors", path: "/distributors" },
     ],
   },
   {
     title: "Inventory",
+    badge: "Pharma",
     items: [
-      { icon: ShoppingCart, label: "Products", path: "/products" },
-      { icon: Grid, label: "Categories", path: "/categories" },
-      { icon: Award, label: "Brands", path: "/brands" },
+      { icon: Pill, label: "Medicines", path: "/products" },
+      {
+        icon: Stethoscope,
+        label: "Formula and theorpatic",
+        path: "/formula",
+      },
+      { icon: Award, label: "Company / Manufacturer", path: "/company" },
       { icon: Boxes, label: "Units", path: "/units" },
       { icon: LayersPlus, label: "Stock Overview", path: "/stocks" },
     ],
   },
   {
     title: "Accounting",
+    badge: "Ledger",
     items: [
       { icon: CornerDownLeft, label: "Sales Return", path: "/sale-return" },
       {
@@ -69,6 +78,7 @@ const menuGroups = [
   },
   {
     title: "Administration",
+    badge: "System",
     items: [
       { icon: Group, label: "Team & Permissions", path: "/team-permissions" },
       { icon: RollerCoaster, label: "Roles", path: "/team-roles" },
@@ -88,197 +98,346 @@ export default function Sidebar({
   onLogout,
   loggingOut = false,
 }) {
+  const [navSearch, setNavSearch] = useState("");
+  const [collapsedGroups, setCollapsedGroups] = useState({});
+
   const closeSidebar = () => {
     if (window.innerWidth < 1024) onClose();
   };
 
+  const toggleGroup = (title) => {
+    setCollapsedGroups((prev) => ({
+      ...prev,
+      [title]: !prev[title],
+    }));
+  };
+
+  const normalizedQuery = navSearch.trim().toLowerCase();
+
+  const filteredGroups = menuGroups
+    .map((group) => {
+      if (!normalizedQuery) return group;
+      const matchedItems = group.items.filter(
+        (item) =>
+          item.label.toLowerCase().includes(normalizedQuery) ||
+          group.title.toLowerCase().includes(normalizedQuery),
+      );
+      return { ...group, items: matchedItems };
+    })
+    .filter((group) => group.items.length > 0);
+
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-56 bg-[#0a1128] text-white flex flex-col border-r border-slate-800/60 transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-emerald-500/20 bg-gradient-to-b from-[#041d15] via-[#06261c] to-[#041812] text-white shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between p-3  border-b border-slate-800/40">
+        {/* Brand Header */}
+        <div className="flex items-center justify-between gap-2 border-b border-emerald-500/15 bg-emerald-950/40 px-3.5 py-3">
           <Link
             to="/"
             onClick={closeSidebar}
-            className="flex items-center  "
             style={{ textDecoration: "none" }}
+            className="flex min-w-0 items-center gap-2.5 !no-underline"
           >
-            <div
-              className=" flex items-center justify-center"
-              style={{ width: 70 }}
-            >
-              {business.logo && <img src={business.logo} alt="Business logo" />}
+            {business.logo ? (
+              <div className="flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-400/25 bg-white/95 p-1 shadow-sm">
+                <img
+                  src={business.logo}
+                  alt="Business logo"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-md shadow-emerald-600/30">
+                <Pill size={18} />
+              </div>
+            )}
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold tracking-tight text-white">
+                {business.businessName || "myHissab"}
+              </p>
+              <p className="flex items-center gap-1 text-[10px] font-medium text-emerald-300/80">
+                <Sparkles size={10} className="text-emerald-400" />
+                <span>Pharmacy & Ledger</span>
+              </p>
             </div>
-            <span className="font-bold ms-0 text-white text-lg ">
-              {business.businessName || ""}
-            </span>
           </Link>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white lg:hidden"
+            className="rounded-xl border border-emerald-500/20 bg-emerald-900/40 p-1.5 text-emerald-200 transition hover:bg-emerald-800/60 hover:text-white lg:hidden"
           >
-            <X size={20} />
+            <X size={16} />
           </button>
         </div>
 
-        <div className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
-          {menuGroups.map((group) => (
-            <div key={group.title}>
-              <div className="px-3 mb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
-                {group.title}
-              </div>
-
-              <div className="space-y-1">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      end={item.path === "/"}
-                      onClick={closeSidebar}
-                      style={{
-                        textDecoration: "none",
-                        borderBottom: "none",
-                        boxShadow: "none",
-                        outline: "none",
-                      }}
-                      className={({ isActive }) =>
-                        `group flex items-center gap-4 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 !no-underline ${
-                          isActive
-                            ? "!bg-blue-600 !text-white shadow-lg shadow-blue-600/30"
-                            : "!text-slate-200 hover:!text-white hover:!bg-slate-800/40"
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <Icon
-                            size={20}
-                            className={`shrink-0 transition-colors ${
-                              isActive
-                                ? "text-white"
-                                : "text-slate-400 group-hover:text-white"
-                            }`}
-                          />
-                          <span
-                            style={{ textDecoration: "none" }}
-                            className="truncate no-underline"
-                          >
-                            {item.label}
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+        {/* Quick Menu Filter */}
+        <div className="px-3 pt-3 pb-1">
+          <div className="relative">
+            <Search
+              size={13}
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-400/80"
+            />
+            <input
+              type="text"
+              value={navSearch}
+              onChange={(e) => setNavSearch(e.target.value)}
+              placeholder="Jump to menu..."
+              className="w-full rounded-xl border border-emerald-500/20 bg-emerald-950/60 py-1.5 pl-8 pr-7 text-[11px] text-emerald-50 outline-none transition placeholder:text-emerald-300/45 focus:border-emerald-400/60 focus:bg-emerald-950 focus:ring-2 focus:ring-emerald-500/20"
+            />
+            {navSearch && (
+              <button
+                type="button"
+                onClick={() => setNavSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-emerald-300/60 hover:text-white"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="p-3 border-t border-slate-800/40">
+        {/* Navigation Groups */}
+        <div className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
+          {filteredGroups.length === 0 ? (
+            <div className="rounded-xl border border-emerald-500/15 bg-emerald-950/40 px-3 py-6 text-center">
+              <p className="text-xs font-medium text-emerald-200/80">
+                No matching menu item
+              </p>
+              <button
+                type="button"
+                onClick={() => setNavSearch("")}
+                className="mt-2 rounded-lg bg-emerald-600/25 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-600/40"
+              >
+                Clear filter
+              </button>
+            </div>
+          ) : (
+            filteredGroups.map((group) => {
+              const isCollapsed =
+                !normalizedQuery && collapsedGroups[group.title];
+
+              return (
+                <div key={group.title} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.title)}
+                    className="group flex w-full items-center justify-between rounded-lg px-2 py-1 text-left transition hover:bg-emerald-900/30"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300/80 group-hover:text-emerald-200">
+                        {group.title}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {group.badge && (
+                        <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300 ring-1 ring-emerald-400/20">
+                          {group.badge}
+                        </span>
+                      )}
+                      {!normalizedQuery && (
+                        <ChevronDown
+                          size={12}
+                          className={`text-emerald-400/70 transition-transform duration-200 ${
+                            isCollapsed ? "-rotate-90" : "rotate-0"
+                          }`}
+                        />
+                      )}
+                    </div>
+                  </button>
+
+                  {!isCollapsed && (
+                    <div className="space-y-0.5 pt-0.5">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+
+                        return (
+                          <NavLink
+                            key={item.path}
+                            to={item.path}
+                            end={item.path === "/"}
+                            onClick={closeSidebar}
+                            style={{
+                              textDecoration: "none",
+                              borderBottom: "none",
+                              boxShadow: "none",
+                              outline: "none",
+                            }}
+                            className={({ isActive }) =>
+                              `group relative flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-all duration-150 !no-underline ${
+                                isActive
+                                  ? "bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 !text-white shadow-md shadow-emerald-950/60 ring-1 ring-emerald-300/30"
+                                  : "!text-emerald-100/80 hover:bg-emerald-900/45 hover:!text-white"
+                              }`
+                            }
+                          >
+                            {({ isActive }) => (
+                              <>
+                                <span
+                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                                    isActive
+                                      ? "bg-white/20 text-white"
+                                      : "bg-emerald-900/50 text-emerald-300/85 group-hover:bg-emerald-800/70 group-hover:text-emerald-200"
+                                  }`}
+                                >
+                                  <Icon size={15} />
+                                </span>
+
+                                <span
+                                  style={{ textDecoration: "none" }}
+                                  className="flex-1 truncate no-underline"
+                                >
+                                  {item.label}
+                                </span>
+
+                                {isActive && (
+                                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white shadow-sm" />
+                                )}
+                              </>
+                            )}
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Profile & Sign Out Footer */}
+        <div className="space-y-2 border-t border-emerald-500/15 bg-emerald-950/50 p-3">
+          {(profile?.name || profile?.email) && (
+            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/15 bg-emerald-900/30 px-2.5 py-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 text-xs font-bold text-white shadow-sm">
+                {profile?.name?.charAt(0)?.toUpperCase() || "U"}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-white">
+                  {profile?.name || "Team Member"}
+                </p>
+                <p className="truncate text-[10px] text-emerald-300/75">
+                  {profile?.email || "Active Session"}
+                </p>
+              </div>
+            </div>
+          )}
+
           <button
+            type="button"
             onClick={() => setShowLogoutModal(true)}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 border border-slate-700/50 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400 group transition-all"
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-900/35 px-3 py-2 text-xs font-semibold text-emerald-100/90 transition-all hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-300"
           >
-            <span className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800/70 group-hover:bg-red-500/15">
-              <LogOut size={16} />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-950/70 text-emerald-300 transition-colors group-hover:bg-rose-500/20 group-hover:text-rose-300">
+              <LogOut size={14} />
             </span>
             <span>Sign out</span>
             <ArrowRight
-              size={14}
-              className="ml-auto opacity-50 group-hover:opacity-100"
+              size={13}
+              className="ml-auto opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
             />
           </button>
         </div>
       </aside>
 
+      {/* Mobile Backdrop */}
       {open && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden backdrop-blur-sm"
+          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-sm lg:hidden"
           onClick={onClose}
         />
       )}
 
+      {/* Logout Confirmation Modal */}
       {showLogoutModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !loggingOut) {
               setShowLogoutModal(false);
             }
           }}
         >
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/70 overflow-hidden">
-            <div className="relative px-6 pt-6 pb-5 text-center">
-              <button
-                onClick={() => setShowLogoutModal(false)}
-                disabled={loggingOut}
-                className="absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X size={17} />
-              </button>
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl">
+            <div className="bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-4 py-3 text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30">
+                    <LogOut size={16} />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold">Sign out</h2>
+                    <p className="text-[10px] text-emerald-100">
+                      End your current session
+                    </p>
+                  </div>
+                </div>
 
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 dark:bg-red-500/10 flex items-center justify-center border border-red-100 dark:border-red-500/20">
-                <LogOut size={25} className="text-red-500" />
+                <button
+                  type="button"
+                  onClick={() => setShowLogoutModal(false)}
+                  disabled={loggingOut}
+                  className="rounded-xl bg-white/10 p-1.5 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
+                >
+                  <X size={15} />
+                </button>
               </div>
-
-              <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">
-                Sign out?
-              </h2>
-
-              <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                Are you sure you want to sign out of your HisabPro account? You
-                will need to login again to continue.
-              </p>
             </div>
 
-            <div className="px-6 pb-5">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
-                <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold">
+            <div className="space-y-3.5 p-4">
+              <p className="text-xs leading-relaxed text-slate-600">
+                Are you sure you want to sign out of your account? You will need
+                to sign in again to access your workspace.
+              </p>
+
+              <div className="flex items-center gap-3 rounded-xl border border-emerald-200/80 bg-white p-3 shadow-sm">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-600 to-emerald-600 text-xs font-bold text-white">
                   {profile?.name?.charAt(0)?.toUpperCase() || "U"}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  <p className="truncate text-xs font-bold text-slate-800">
                     {profile?.name || "Current User"}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {profile?.email || "HisabPro Account"}
+                  <p className="truncate text-[11px] text-slate-500">
+                    {profile?.email || "Active Account"}
                   </p>
                 </div>
 
-                <ShieldCheck size={17} className="text-emerald-500 shrink-0" />
+                <ShieldCheck size={17} className="shrink-0 text-emerald-600" />
               </div>
 
-              <div className="flex items-center gap-2 mt-5">
+              <div className="flex items-center gap-2 pt-1">
                 <button
+                  type="button"
                   onClick={() => setShowLogoutModal(false)}
                   disabled={loggingOut}
-                  className="flex-1 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
+                  type="button"
                   onClick={onLogout}
                   disabled={loggingOut}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-500 hover:bg-red-600 disabled:opacity-70"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:from-rose-700 hover:to-red-700 disabled:opacity-70"
                 >
                   {loggingOut ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
+                      <Loader2 size={14} className="animate-spin" />
                       Signing out...
                     </>
                   ) : (
                     <>
-                      <Power size={16} />
+                      <Power size={14} />
                       Confirm
                     </>
                   )}
@@ -286,9 +445,9 @@ export default function Sidebar({
               </div>
             </div>
 
-            <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-center gap-1.5">
-              <ShieldCheck size={13} className="text-slate-400" />
-              <span className="text-[11px] text-slate-400">
+            <div className="flex items-center justify-center gap-1.5 border-t border-emerald-100 bg-white px-4 py-2.5">
+              <ShieldCheck size={12} className="text-emerald-600" />
+              <span className="text-[10px] font-medium text-slate-500">
                 Your session will be securely closed
               </span>
             </div>

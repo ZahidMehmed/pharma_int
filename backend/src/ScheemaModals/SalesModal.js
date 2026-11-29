@@ -48,10 +48,39 @@ const saleInvoiceSchema = new mongoose.Schema(
       unique: true,
       immutable: true,
     },
-    customer: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Customer",
-      required: true,
+    customerDetails: {
+      name: {
+        type: String,
+        trim: true,
+        default: "",
+      },
+      contact: {
+        type: String,
+        trim: true,
+        default: "",
+      },
+      cnic: {
+        type: String,
+        trim: true,
+        default: "",
+      },
+    },
+    prescriberDetails: {
+      doctorName: {
+        type: String,
+        trim: true,
+        default: "",
+      },
+      clinicName: {
+        type: String,
+        trim: true,
+        default: "",
+      },
+      contact: {
+        type: String,
+        trim: true,
+        default: "",
+      },
     },
     items: [
       {
@@ -66,7 +95,7 @@ const saleInvoiceSchema = new mongoose.Schema(
         quantity: {
           type: Number,
           required: true,
-          min: 1,
+          min: 0.01,
         },
         price: {
           type: Number,

@@ -14,7 +14,21 @@ const categorySchema = new mongoose.Schema(
       trim: true,
       unique: true,
       minlength: [2, "Category name must be at least 2 characters long"],
-      maxlength: [50, "Category name cannot exceed 50 characters"],
+      maxlength: [80, "Category name cannot exceed 80 characters"],
+    },
+
+    formula: {
+      type: String,
+      required: [true, "Medicine formula (salt) is required"],
+      trim: true,
+      maxlength: [150, "Formula cannot exceed 150 characters"],
+    },
+
+    therapeuticClass: {
+      type: String,
+      required: [true, "Therapeutic class is required"],
+      trim: true,
+      maxlength: [100, "Therapeutic class cannot exceed 100 characters"],
     },
 
     description: {
@@ -33,5 +47,11 @@ const categorySchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+categorySchema.index({
+  name: "text",
+  formula: "text",
+  therapeuticClass: "text",
+});
 
 module.exports = mongoose.model("Category", categorySchema);

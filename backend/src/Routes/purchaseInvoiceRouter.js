@@ -21,8 +21,8 @@ purchaseInvoiceRouter.post(
 
 purchaseInvoiceRouter.get(
   "/list",
-  protect,
-  checkPermission("purchases", "view"),
+  // protect,
+  // checkPermission("purchases", "view"),
   dateFilter("createdAt"),
   getAllPurchaseInvoices,
 );

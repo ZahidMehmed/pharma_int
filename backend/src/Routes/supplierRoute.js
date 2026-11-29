@@ -4,6 +4,7 @@ const protect = require("../MiddleWares/Autherization");
 const { checkPermission } = require("../MiddleWares/Permissions");
 const activityLogger = require("../MiddleWares/activityLogger");
 const { dateFilter } = require("../MiddleWares/dateFilter");
+const { uploadFields } = require("../MiddleWares/Multer");
 const {
   addSupplier,
   updateSupplier,
@@ -17,6 +18,10 @@ supplierRouter.post(
   protect,
   checkPermission("suppliers", "add"),
   activityLogger("Create", "Supplier"),
+  uploadFields([
+    { name: "license_document", maxCount: 1 },
+    { name: "authorization_document", maxCount: 1 },
+  ]),
   addSupplier,
 );
 
@@ -40,6 +45,10 @@ supplierRouter.put(
   protect,
   checkPermission("suppliers", "edit"),
   activityLogger("Update", "Supplier"),
+  uploadFields([
+    { name: "license_document", maxCount: 1 },
+    { name: "authorization_document", maxCount: 1 },
+  ]),
   updateSupplier,
 );
 

@@ -45,10 +45,15 @@ export default function Pagination({
   };
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 p-4 text-xs text-slate-500 sm:flex-row sm:px-5 min-w-0">
-      <div className="text-center sm:text-left whitespace-nowrap">
-        Showing {startIndex + 1} to{" "}
-        {Math.min(startIndex + currentItemsCount, totalItems)} of {totalItems}{" "}
+    <div className="flex min-w-0 flex-col items-center justify-between gap-3 border-t border-emerald-100 bg-[#F4FBF7]/60 p-4 text-xs text-slate-600 sm:flex-row sm:px-5">
+      <div className="whitespace-nowrap text-center sm:text-left">
+        Showing{" "}
+        <span className="font-semibold text-slate-800">{startIndex + 1}</span>{" "}
+        to{" "}
+        <span className="font-semibold text-slate-800">
+          {Math.min(startIndex + currentItemsCount, totalItems)}
+        </span>{" "}
+        of <span className="font-semibold text-emerald-700">{totalItems}</span>{" "}
         results
       </div>
 
@@ -56,14 +61,17 @@ export default function Pagination({
         <button
           disabled={currentPage <= 1 || loading}
           onClick={() => onPageChange(currentPage - 1)}
-          className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-xl border border-emerald-200/80 bg-white p-2 text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft size={15} />
         </button>
 
         {getPages().map((page, index) =>
           page === "..." ? (
-            <span key={`dots-${index}`} className="px-1 text-slate-400">
+            <span
+              key={`dots-${index}`}
+              className="px-1.5 font-semibold text-emerald-600/60"
+            >
               ...
             </span>
           ) : (
@@ -71,10 +79,10 @@ export default function Pagination({
               key={page}
               disabled={loading || currentPage === page}
               onClick={() => onPageChange(page)}
-              className={`min-w-8 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
+              className={`min-w-8 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
                 currentPage === page
-                  ? "bg-blue-600 text-white"
-                  : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  ? "bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20"
+                  : "border border-emerald-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
               }`}
             >
               {page}
@@ -85,7 +93,7 @@ export default function Pagination({
         <button
           disabled={currentPage >= totalPages || loading}
           onClick={() => onPageChange(currentPage + 1)}
-          className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-xl border border-emerald-200/80 bg-white p-2 text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight size={15} />
         </button>

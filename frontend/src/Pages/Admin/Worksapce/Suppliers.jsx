@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { NotebookPen, View, Trash, ReceiptPoundSterling } from "lucide-react";
+import {
+  Search,
+  Eye,
+  Pencil,
+  Trash2,
+  Plus,
+  Truck,
+  RotateCcw,
+  ReceiptPoundSterling,
+} from "lucide-react";
 import CustomerFormModal from "../Forms/CustomerForm";
 import ViewCustomerModal from "../viewModals/ViewCustomer";
 import DeleteModal from "../viewModals/DeleteModal";
@@ -119,9 +128,9 @@ export default function Suppliers() {
     setActionLoading(true);
 
     try {
-      await dispatch(action(data)).unwrap();
+      const result = await dispatch(action(data)).unwrap();
 
-      dispatch(
+      await dispatch(
         getSupplierList({
           page: currentPage,
           limit: paginationLimit,
@@ -130,6 +139,8 @@ export default function Suppliers() {
           period: defaultPeriod,
         }),
       );
+
+      return result ?? { success: true };
     } finally {
       setActionLoading(false);
     }
@@ -179,40 +190,58 @@ export default function Suppliers() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] md:p-4 text-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Suppliers
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Manage your supplier records in one place.
-            </p>
+    <div className="min-h-screen bg-[#F4FBF7] p-3 font-sans text-slate-800 sm:p-5 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20">
+              <Truck size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Suppliers & Distributors
+                </h1>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  {totalRecords} Total
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Manage pharmaceutical companies, distributors, drug licenses,
+                and ledgers
+              </p>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-sm transition-colors duration-150 flex items-center gap-1.5"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
           >
-            <span className="text-base leading-none">+</span>
+            <Plus size={15} />
             Add supplier
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100">
-            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-              <input
-                type="text"
-                placeholder="Search records..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full sm:w-64 text-xs px-3.5 py-2 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white"
-              />
+        <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3.5 border-b border-emerald-100 bg-emerald-50/30 p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
+              <div className="relative w-full sm:w-64">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                />
+                <input
+                  type="text"
+                  placeholder="Search company, distributor, license..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full rounded-xl border border-emerald-200/80 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                />
+              </div>
 
               <select
                 value={statusFilter}
@@ -220,7 +249,7 @@ export default function Suppliers() {
                   setStatusFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 bg-white"
+                className="rounded-xl border border-emerald-200/80 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
               >
                 <option value="all">All statuses</option>
                 <option value="active">Active</option>
@@ -228,48 +257,58 @@ export default function Suppliers() {
               </select>
 
               <button
+                type="button"
                 onClick={handleResetFilters}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3.5 py-2 rounded-lg border border-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
               >
+                <RotateCcw size={13} />
                 Reset
               </button>
             </div>
 
-            <div className="text-xs text-slate-400 font-medium text-right">
-              {totalRecords} records
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>{totalRecords} records</span>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <div className="relative">
               {loading && suppliers.length > 0 && (
-                <div className="absolute top-0 left-0 right-0 h-0.5 bg-slate-100 overflow-hidden z-10">
-                  <div className="h-full w-1/3 bg-blue-500 animate-[loading_1s_ease-in-out_infinite]" />
+                <div className="absolute left-0 right-0 top-0 z-10 h-0.5 overflow-hidden bg-emerald-100">
+                  <div className="h-full w-1/3 animate-[loading_1s_ease-in-out_infinite] bg-gradient-to-r from-green-600 to-emerald-500" />
                 </div>
               )}
 
               <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-50/70 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
+                <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                   <tr>
-                    <th className="px-5 py-3.5 whitespace-nowrap">Name</th>
-                    <th className="px-5 py-3.5 whitespace-nowrap">Phone</th>
-                    <th className="px-5 py-3.5 whitespace-nowrap">Email</th>
-                    <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                      Active
+                    <th className="whitespace-nowrap px-5 py-3.5">
+                      Company & Branch
                     </th>
-                    <th className="px-5 py-3.5 whitespace-nowrap">Ledger</th>
-                    <th className="px-5 py-3.5 text-center whitespace-nowrap">
+                    <th className="whitespace-nowrap px-5 py-3.5">
+                      Distributor & License
+                    </th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Phone</th>
+                    <th className="whitespace-nowrap px-5 py-3.5">Email</th>
+                    <th className="whitespace-nowrap px-5 py-3.5 text-center">
+                      Status
+                    </th>
+                    <th className="whitespace-nowrap px-5 py-3.5 text-center">
+                      Ledger
+                    </th>
+                    <th className="whitespace-nowrap px-5 py-3.5 text-center">
                       Actions
                     </th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-emerald-100/70">
                   {loading && suppliers.length === 0 ? (
                     <tr>
                       <td
-                        colSpan="6"
-                        className="text-center py-8 text-slate-400"
+                        colSpan="7"
+                        className="py-10 text-center text-xs text-slate-400"
                       >
                         Loading suppliers...
                       </td>
@@ -277,8 +316,8 @@ export default function Suppliers() {
                   ) : suppliers.length === 0 ? (
                     <tr>
                       <td
-                        colSpan="6"
-                        className="text-center py-8 text-slate-400"
+                        colSpan="7"
+                        className="py-10 text-center text-xs text-slate-400"
                       >
                         No suppliers found.
                       </td>
@@ -290,62 +329,104 @@ export default function Suppliers() {
                         String(sup.status).toLowerCase() === "active";
 
                       return (
-                        <tr key={sup._id} className="hover:bg-slate-50/80">
-                          <td className="px-5 py-3.5 font-medium text-slate-800 whitespace-nowrap">
-                            {sup.name}
+                        <tr
+                          key={sup._id}
+                          className="transition-colors duration-150 hover:bg-emerald-50/40"
+                        >
+                          <td className="whitespace-nowrap px-5 py-3.5">
+                            <div className="font-semibold text-slate-800">
+                              {sup.company_name || sup.name || "-"}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-500">
+                              {sup.branch_number && (
+                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+                                  {sup.branch_number}
+                                </span>
+                              )}
+                              <span className="truncate">
+                                {sup.name || "-"}
+                              </span>
+                            </div>
                           </td>
-                          <td className="px-5 py-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+
+                          <td className="whitespace-nowrap px-5 py-3.5">
+                            <div className="font-semibold text-slate-800">
+                              {sup.distributor_name || "-"}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] text-emerald-700">
+                              Lic: {sup.license_number || "-"}
+                            </div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-5 py-3.5 font-mono text-[11px] text-slate-600">
                             {sup.phone}
                           </td>
-                          <td className="px-5 py-3.5 text-slate-500 whitespace-nowrap">
+
+                          <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">
                             {sup.email}
                           </td>
-                          <td className="px-5 py-3.5 text-center whitespace-nowrap">
+
+                          <td className="whitespace-nowrap px-5 py-3.5 text-center">
                             <span
-                              className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                                 active
-                                  ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                                  : "bg-slate-100 text-slate-500 border-slate-200"
+                                  ? "bg-green-100 text-green-800 ring-1 ring-green-300"
+                                  : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
                               }`}
                             >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  active ? "bg-green-600" : "bg-slate-400"
+                                }`}
+                              />
                               {active ? "Active" : "Inactive"}
                             </span>
                           </td>
-                          <td className="px-5 py-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+
+                          <td className="whitespace-nowrap px-5 py-3.5 text-center">
                             <button
+                              type="button"
                               onClick={() => handleOpenLedger(sup)}
-                              className="p-1.5 text-slate-500 hover:text-blue-600 rounded"
+                              title="View Ledger"
+                              className="inline-flex items-center justify-center rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-emerald-700 transition-colors hover:bg-emerald-100"
                             >
-                              <ReceiptPoundSterling />
+                              <ReceiptPoundSterling size={14} />
                             </button>
                           </td>
-                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1.5">
+
+                          <td className="whitespace-nowrap px-5 py-3.5 text-center">
+                            <div className="flex justify-center gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => setSelectedViewSupplier(sup)}
-                                className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition-colors"
+                                title="View"
+                                className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-emerald-700 transition-colors hover:bg-emerald-100"
                               >
-                                <View size={15} />
+                                <Eye size={14} />
                               </button>
 
                               <button
+                                type="button"
                                 onClick={() => {
                                   setSupplierToEdit(sup);
                                   setIsEditModalOpen(true);
                                 }}
-                                className="p-2 bg-slate-50 hover:bg-blue-50 text-blue-600 rounded-md border border-slate-200 transition-colors"
+                                title="Edit"
+                                className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-2 text-green-700 transition-colors hover:bg-green-100"
                               >
-                                <NotebookPen size={15} />
+                                <Pencil size={14} />
                               </button>
 
                               <button
+                                type="button"
                                 onClick={() => {
                                   setSupplierToDelete(sup);
                                   setIsDeleteModalOpen(true);
                                 }}
-                                className="p-2 bg-slate-50 hover:bg-blue-50 text-red-600 rounded-md border border-slate-200 transition-colors"
+                                title="Delete"
+                                className="rounded-lg border border-rose-200/80 bg-rose-50/50 p-2 text-rose-600 transition-colors hover:bg-rose-100"
                               >
-                                <Trash size={15} />
+                                <Trash2 size={14} />
                               </button>
                             </div>
                           </td>
@@ -412,6 +493,12 @@ export default function Suppliers() {
       <ViewCustomerModal
         customer={selectedViewSupplier}
         onClose={() => setSelectedViewSupplier(null)}
+        onEdit={(sup) => {
+          setSupplierToEdit(sup);
+          setIsEditModalOpen(true);
+        }}
+        onViewLedger={handleOpenLedger}
+        entityName="Supplier"
       />
 
       <DeleteModal
@@ -423,7 +510,7 @@ export default function Suppliers() {
         }}
         onConfirm={handleConfirmDelete}
         title="Delete Supplier"
-        itemName={supplierToDelete?.name}
+        itemName={supplierToDelete?.distributor_name || supplierToDelete?.name}
         description="Are you sure you want to delete this supplier record? All associated data will be permanently removed."
       />
     </div>

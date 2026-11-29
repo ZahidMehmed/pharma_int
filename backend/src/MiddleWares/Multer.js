@@ -9,53 +9,64 @@ cloudinary.config({
 });
 
 const storage = new CloudinaryStorage({
-  cloudinary: cloudinary,
+  cloudinary,
   params: {
     folder: "myhissab_uploads",
-    allowed_formats: ["jpg", "jpeg", "png", "webp"],
+    allowed_formats: ["jpg", "jpeg", "png", "webp", "pdf"],
   },
 });
 
-const upload = multer({ storage: storage });
+const upload = multer({ storage });
 
-// Image upload middleware (kisi bhi field name ke liye)
-const uploadImage = (fieldName) => {
-  return (req, resp, next) => {
-    upload.single(fieldName)(req, resp, (err) => {
-      if (err) {
-        console.error("Multer upload error:", err);
-        return resp
-          .status(400)
-          .json({ error: err.message || "File upload failed" });
-      }
-      next();
-    });
-  };
+const uploadImage = (fieldName) => (req, res, next) => {
+  upload.single(fieldName)(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message || "File upload failed",
+      });
+    }
+    next();
+  });
 };
 
-// Exact ID (public_id ya URL) ke against Cloudinary se image delete karne ka helper
+const uploadFields = (fields) => (req, res, next) => {
+  upload.fields(fields)(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message || "File upload failed",
+      });
+    }
+    next();
+  });
+};
+
 const deleteCloudinaryImage = async (imageUrlOrId) => {
   try {
     if (!imageUrlOrId) return;
 
     let publicId = imageUrlOrId;
 
-    // Agar poora Cloudinary URL pass hua hai to us mein se exact ID (public_id) nikalein:
     if (imageUrlOrId.includes("res.cloudinary.com")) {
-      const urlParts = imageUrlOrId.split("/upload/");
-      const afterUpload = urlParts.at(1);
+      const afterUpload = imageUrlOrId.split("/upload/")[1];
       if (!afterUpload) return;
 
-      const withoutVersion = afterUpload.replace(/^v\d+\//, "");
-      publicId = withoutVersion.replace(/\.[^/.]+$/, "");
+      publicId = afterUpload.replace(/^v\d+\//, "").replace(/\.[^/.]+$/, "");
     }
 
     const result = await cloudinary.uploader.destroy(publicId);
-    console.log("Cloudinary Deleted ID:", publicId, "| Result:", result);
+    console.log("Cloudinary Delete:", publicId, result);
+
     return result;
-  } catch (err) {
-    console.error("Cloudinary Delete Error:", err.message);
+  } catch (error) {
+    console.error("Cloudinary Delete Error:", error.message);
   }
 };
 
-module.exports = { upload, uploadImage, deleteCloudinaryImage };
+module.exports = {
+  upload,
+  uploadImage,
+  uploadFields,
+  deleteCloudinaryImage,
+};

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
+import { Search, Plus, Wallet, RotateCcw } from "lucide-react";
 import Pagination from "../../../components/Pagination";
 import PaymentModal from "../Forms/PaymentForm";
 import {
@@ -8,7 +9,7 @@ import {
   getAllTransactions,
 } from "../../../StoreAndHooks/slices/paymentSlice";
 import { useDateFormat } from "../../../StoreAndHooks/hooks/useDateFormat";
-//
+
 export default function Payments() {
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,6 +30,7 @@ export default function Payments() {
   const search = searchParams.get("search") || "";
   const totalPages = Math.max(1, Number(pagination.totalPages) || 1);
   const totalRecords = Number(pagination.total) || 0;
+
   const updateParams = (page, searchValue = searchTerm) => {
     const params = new URLSearchParams();
     params.set("page", String(page));
@@ -47,6 +49,7 @@ export default function Payments() {
       updateParams(totalPages, search);
     }
   }, [currentPage, totalPages]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       dispatch(
@@ -95,73 +98,116 @@ export default function Payments() {
     method ? method.charAt(0).toUpperCase() + method.slice(1) : "—";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] md:p-6 text-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Payments
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Money received, paid, and refunded.
-            </p>
+    <div className="min-h-screen bg-[#F4FBF7] p-3 font-sans text-slate-800 sm:p-5 md:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 via-emerald-600 to-green-500 text-white shadow-sm shadow-emerald-600/20">
+              <Wallet size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Payments
+                </h1>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  {totalRecords} Total
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Money received, paid, and refunded
+              </p>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={() => setIsPaymentModalOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-sm transition-colors duration-150 inline-flex items-center gap-1.5"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
           >
-            + Record payment
+            <Plus size={15} />
+            Record payment
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center gap-3">
-            <div className="relative w-full sm:w-80">
-              <input
-                type="text"
-                placeholder="Search reference or party..."
-                value={searchTerm}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setSearchTerm(value);
-                  updateParams(1, value);
-                }}
-                className="w-full text-xs px-3.5 py-2 border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all bg-white"
-              />
+        <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3.5 border-b border-emerald-100 bg-emerald-50/30 p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
+              <div className="relative w-full sm:w-80">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                />
+                <input
+                  type="text"
+                  placeholder="Search reference or party..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSearchTerm(value);
+                    updateParams(1, value);
+                  }}
+                  className="w-full rounded-xl border border-emerald-200/80 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                />
+              </div>
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    updateParams(1, "");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                >
+                  <RotateCcw size={13} />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>{totalRecords} records</span>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <div className="relative">
+              {loading && (
+                <div className="absolute left-0 right-0 top-0 z-10 h-0.5 overflow-hidden bg-emerald-100">
+                  <div className="h-full w-1/3 animate-[loading_1s_ease-in-out_infinite] bg-gradient-to-r from-green-600 to-emerald-500" />
+                </div>
+              )}
+
               <div
                 className={`transition-opacity duration-200 ${loading ? "opacity-60" : "opacity-100"}`}
               >
                 <div className="relative">
                   <table className="w-full text-left text-xs text-slate-600">
-                    <thead className="bg-slate-50/70 text-slate-400 font-semibold text-[10px] uppercase border-b border-slate-100">
+                    <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                       <tr>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Date</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Party</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">
+                        <th className="whitespace-nowrap px-5 py-3.5">Date</th>
+                        <th className="whitespace-nowrap px-5 py-3.5">Party</th>
+                        <th className="whitespace-nowrap px-5 py-3.5">
                           Party Type
                         </th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">
+                        <th className="whitespace-nowrap px-5 py-3.5">
                           Direction
                         </th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">
+                        <th className="whitespace-nowrap px-5 py-3.5">
                           Amount
                         </th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">
+                        <th className="whitespace-nowrap px-5 py-3.5">
                           Method
                         </th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">
+                        <th className="whitespace-nowrap px-5 py-3.5">
                           Reference
                         </th>
                       </tr>
                     </thead>
 
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-emerald-100/70">
                       {transactions.length > 0 ? (
                         transactions.map((item) => {
                           const direction = getDirection(item);
@@ -169,29 +215,36 @@ export default function Payments() {
                           return (
                             <tr
                               key={item._id}
-                              className="hover:bg-slate-50/80 transition-colors"
+                              className="transition-colors duration-150 hover:bg-emerald-50/40"
                             >
-                              <td className="px-5 py-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5 font-mono text-[11px] text-slate-500">
                                 {formatDate(item.paymentDate || item.createdAt)}
                               </td>
-                              <td className="px-5 py-3.5 font-semibold text-slate-800 whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">
                                 {item.partyName}
                               </td>
-                              <td className="px-5 py-3.5 capitalize whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5 capitalize text-slate-600">
                                 {item.partyType}
                               </td>
-                              <td className="px-5 py-3.5 whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5">
                                 <span
-                                  className={`inline-block px-2.5 py-0.5 text-[10px] font-semibold rounded-md ${
+                                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                                     direction === "Received"
-                                      ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                      : "bg-amber-50 text-amber-600 border border-amber-200"
+                                      ? "bg-green-100 text-green-800 ring-1 ring-green-300"
+                                      : "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
                                   }`}
                                 >
+                                  <span
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                      direction === "Received"
+                                        ? "bg-green-600"
+                                        : "bg-amber-500"
+                                    }`}
+                                  />
                                   {direction}
                                 </span>
                               </td>
-                              <td className="px-5 py-3.5 text-slate-900 font-mono whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5 font-mono font-semibold text-slate-900">
                                 {currency}{" "}
                                 {Number(item.amount || 0).toLocaleString(
                                   "en-PK",
@@ -201,10 +254,10 @@ export default function Payments() {
                                   },
                                 )}
                               </td>
-                              <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5 text-slate-600">
                                 {formatMethod(item.paymentMethod)}
                               </td>
-                              <td className="px-5 py-3.5 text-slate-500 font-mono whitespace-nowrap">
+                              <td className="whitespace-nowrap px-5 py-3.5 font-mono text-slate-500">
                                 {item.ref || "—"}
                               </td>
                             </tr>
@@ -214,7 +267,7 @@ export default function Payments() {
                         <tr>
                           <td
                             colSpan="7"
-                            className="text-center py-16 text-slate-400 font-medium text-xs"
+                            className="py-16 text-center text-xs font-medium text-slate-400"
                           >
                             No payments found.
                           </td>
@@ -223,7 +276,7 @@ export default function Payments() {
                         <tr>
                           <td
                             colSpan="7"
-                            className="text-center py-16 text-slate-400"
+                            className="py-16 text-center text-xs text-slate-400"
                           >
                             Loading transactions...
                           </td>
@@ -234,7 +287,7 @@ export default function Payments() {
 
                   {loading && transactions.length > 0 && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/40 backdrop-blur-[1px]">
-                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
                     </div>
                   )}
                 </div>

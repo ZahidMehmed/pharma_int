@@ -7,6 +7,37 @@ const SupplierScheema = new mongoose.Schema(
       required: [true, "Customer Name is Required"],
       trim: true,
     },
+    company_name: {
+      type: String,
+      required: [true, "Company Name is Required"],
+      trim: true,
+    },
+    branch_number: {
+      type: String,
+      trim: true,
+    },
+    distributor_name: {
+      type: String,
+      required: [true, "Distributor Name is Required"],
+      trim: true,
+    },
+    license_number: {
+      type: String,
+      required: [true, "License Number is Required"],
+      trim: true,
+    },
+    license_document: {
+      type: String,
+      trim: true,
+    },
+    authorization_number: {
+      type: String,
+      trim: true,
+    },
+    authorization_document: {
+      type: String,
+      trim: true,
+    },
     phone: {
       type: String,
       trim: true,
@@ -18,7 +49,7 @@ const SupplierScheema = new mongoose.Schema(
       trim: true,
       lowercase: true,
       required: [true, "Email is Required"],
-      unique: true, // 👈 Added this line
+      unique: true,
       match: [/^\S+@\S+\.\S+$/, "Please! Add valid email"],
     },
     address: {
@@ -41,7 +72,7 @@ const SupplierScheema = new mongoose.Schema(
     },
   },
   {
-    timestamps: true, // CreatedAt aur UpdatedAt fields ke liye
+    timestamps: true,
   },
 );
 

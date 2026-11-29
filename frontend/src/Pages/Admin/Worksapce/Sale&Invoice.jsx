@@ -14,6 +14,7 @@ import {
   clearSelectedInvoice,
 } from "../../../StoreAndHooks/slices/saleInvoiceSlice";
 import Pagination from "../../../components/Pagination";
+
 const initialForm = {
   party: "",
   date: new Date().toISOString().split("T")[0],
@@ -23,12 +24,23 @@ const initialForm = {
   taxAmount: 0,
   paymentMethod: "Cash",
   paidAmount: 0,
+  customerDetails: {
+    name: "",
+    contact: "",
+    cnic: "",
+  },
+  prescriberDetails: {
+    doctorName: "",
+    clinicName: "",
+    contact: "",
+  },
 };
 
 export default function SaleInvoices() {
   const dispatch = useDispatch();
   const formatDate = useDateFormat();
   const [params, setParams] = useSearchParams();
+
   const search = params.get("search") || "";
   const page = Math.max(1, Number(params.get("page")) || 1);
 
@@ -44,6 +56,7 @@ export default function SaleInvoices() {
 
   const products = useSelector((state) => state.product?.products || []);
   const customers = useSelector((state) => state.customers?.customers || []);
+
   const preferences = useSelector(
     (state) => state.businessSettings?.settings?.systemPreferences || {},
   );
@@ -60,10 +73,12 @@ export default function SaleInvoices() {
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
     0,
   );
+
   const grandTotal = Math.max(
     0,
     subtotal - Number(discountAmount || 0) + Number(taxAmount || 0),
   );
+
   const remainingBalance = Math.max(0, grandTotal - Number(paidAmount || 0));
 
   useEffect(() => {
@@ -71,23 +86,21 @@ export default function SaleInvoices() {
   }, [dispatch]);
 
   useEffect(() => {
-    const timer = setTimeout(
-      () =>
-        dispatch(
-          getAllSaleInvoices({
-            page,
-            search: search.trim(),
-            sortBy: "createdAt",
-            sortOrder: "desc",
-            period: preferences.defaultPeriod || "all",
-            ...(preferences.defaultPeriod === "custom" && {
-              startDate: String(preferences.customStartDate || "").slice(0, 10),
-              endDate: String(preferences.customEndDate || "").slice(0, 10),
-            }),
+    const timer = setTimeout(() => {
+      dispatch(
+        getAllSaleInvoices({
+          page,
+          search: search.trim(),
+          sortBy: "createdAt",
+          sortOrder: "desc",
+          period: preferences.defaultPeriod || "all",
+          ...(preferences.defaultPeriod === "custom" && {
+            startDate: String(preferences.customStartDate || "").slice(0, 10),
+            endDate: String(preferences.customEndDate || "").slice(0, 10),
           }),
-        ),
-      300,
-    );
+        }),
+      );
+    }, 300);
 
     return () => clearTimeout(timer);
   }, [
@@ -101,18 +114,16 @@ export default function SaleInvoices() {
   ]);
 
   useEffect(() => {
-    const timer = setTimeout(
-      () =>
-        dispatch(
-          getProducts({
-            search: searchQuery.trim(),
-            page: 1,
-            limit: 10,
-            status: "active",
-          }),
-        ),
-      300,
-    );
+    const timer = setTimeout(() => {
+      dispatch(
+        getProducts({
+          search: searchQuery.trim(),
+          page: 1,
+          limit: 10,
+          status: "active",
+        }),
+      );
+    }, 300);
 
     return () => clearTimeout(timer);
   }, [dispatch, searchQuery]);
@@ -133,14 +144,14 @@ export default function SaleInvoices() {
   };
 
   const handleAddItem = (product) => {
-    const id = product.productId || product.id;
+    const id = String(product.productId || product.id || product._id);
 
     setFormData((prev) => ({
       ...prev,
-      items: prev.items.some((item) => item.productId === id)
+      items: prev.items.some((item) => String(item.productId) === id)
         ? prev.items.map((item) =>
-            item.productId === id
-              ? { ...item, quantity: Number(item.quantity) + 1 }
+            String(item.productId) === id
+              ? { ...item, quantity: Number(item.quantity || 0) + 1 }
               : item,
           )
         : [...prev.items, { ...product, productId: id, quantity: 1 }],
@@ -153,7 +164,7 @@ export default function SaleInvoices() {
     setFormData((prev) => ({
       ...prev,
       items: prev.items.map((item) =>
-        item.productId === id
+        String(item.productId) === String(id)
           ? { ...item, quantity: Math.max(1, Number(quantity) || 1) }
           : item,
       ),
@@ -163,19 +174,28 @@ export default function SaleInvoices() {
   const handleRemoveItem = (id) => {
     setFormData((prev) => ({
       ...prev,
-      items: prev.items.filter((item) => item.productId !== id),
+      items: prev.items.filter((item) => String(item.productId) !== String(id)),
     }));
   };
 
   const openAddModal = () => {
-    setFormData(initialForm);
+    setFormData({
+      ...initialForm,
+      date: new Date().toISOString().split("T")[0],
+      customerDetails: { ...initialForm.customerDetails },
+      prescriberDetails: { ...initialForm.prescriberDetails },
+      items: [],
+    });
     setSearchQuery("");
     setIsOpen(true);
   };
+
   const handleSubmit = async () => {
     await dispatch(
       createSaleInvoice({
         customer: formData.party,
+        customerDetails: formData.customerDetails,
+        prescriberDetails: formData.prescriberDetails,
         invoiceDate: formData.date,
         items: items.map((item) => ({
           product: item.productId,
@@ -197,9 +217,11 @@ export default function SaleInvoices() {
     if (page !== 1) updateParams("page", 1);
     else setRefresh((prev) => prev + 1);
   };
+
   const handleViewInvoice = async (id) => {
     dispatch(clearSelectedInvoice());
     setShowViewModal(true);
+
     try {
       await dispatch(getSaleInvoiceById(id)).unwrap();
     } catch (error) {
@@ -213,16 +235,34 @@ export default function SaleInvoices() {
     dispatch(clearSelectedInvoice());
   };
 
+  // Pass complete medicine information to InvoiceForm
   const sampleProducts = products.map((p) => ({
     id: p._id,
     productId: p._id,
-    name: p.name,
+    name: p.name || "",
+    genericName: p.genericName || "",
     sku: p.sku || "",
-    price: Number(p.salePrice ?? p.sellingPrice ?? p.price ?? 0),
+    barcode: p.barcode || "",
+    dosageForm: p.dosageForm || "",
+    strength: p.strength || "",
+    unitsPerStrip: Number(p.unitsPerStrip || 0),
+    mainCategories: p.mainCategories || "OTC",
+    formula: p.formula || p.genericName || "",
+    therapeuticClass: p.therapeuticClass || "",
+    category: p.category || null,
+    packaging: p.packaging || {},
+    stripsPerBox: Number(p.stripsPerBox || 0),
+    tabletsPerStrip: Number(p.tabletsPerStrip || 0),
+    purchasePrice: Number(p.purchasePrice || 0),
+    salePrice: Number(p.salePrice ?? p.price ?? 0),
+    price: Number(p.salePrice ?? p.price ?? 0),
+    openingStock: Number(p.openingStock || 0),
   }));
+
   const startIndex = totalInvoices
     ? (page - 1) * Number(preferences.paginationLimit || 10) + 1
     : 0;
+
   const endIndex = Math.min(
     (page - 1) * Number(preferences.paginationLimit || 10) + invoices.length,
     totalInvoices,
@@ -240,6 +280,7 @@ export default function SaleInvoices() {
               Manage customer invoices and sales transactions.
             </p>
           </div>
+
           <button
             onClick={openAddModal}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
@@ -254,16 +295,17 @@ export default function SaleInvoices() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 value={search}
-                onChange={(e) => {
+                onChange={(e) =>
                   setParams(
                     { search: e.target.value, page: "1" },
                     { replace: true },
-                  );
-                }}
+                  )
+                }
                 placeholder="Search invoice or customer..."
                 className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:ring-1 focus:ring-blue-500"
               />
             </div>
+
             <p className="text-xs text-slate-500">
               Total invoices:{" "}
               <span className="font-semibold text-slate-700">
@@ -331,7 +373,9 @@ export default function SaleInvoices() {
                             {formatDate(inv.invoiceDate || inv.createdAt)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
-                            {inv.customer?.name || "N/A"}
+                            {inv.customer?.name ||
+                              inv.customerDetails?.name ||
+                              "N/A"}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">
                             {Number(inv.grandTotal || 0).toLocaleString(
@@ -359,7 +403,7 @@ export default function SaleInvoices() {
                               onClick={() => handleViewInvoice(inv._id)}
                               className="inline-flex items-center font-semibold text-blue-600 transition-colors hover:text-blue-800"
                             >
-                              <View />
+                              <View size={17} />
                             </button>
                           </td>
                         </tr>
@@ -377,6 +421,7 @@ export default function SaleInvoices() {
               )}
             </div>
           </div>
+
           <Pagination
             totalItems={totalInvoices}
             startIndex={startIndex}

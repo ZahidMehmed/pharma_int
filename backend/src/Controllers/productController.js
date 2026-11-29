@@ -1,10 +1,26 @@
-const Product = require("../ScheemaModals/productModal");
-const fs = require("fs");
-const path = require("path");
+const Product = require("../ScheemaModals/itemsModal");
 const mongoose = require("mongoose");
-const { deleteCloudinaryImage } = require("../MiddleWares/Multer"); // Apne middleware file ka exact naam likhein
+const { deleteCloudinaryImage } = require("../MiddleWares/Multer");
 
-// Validate optional Category, Brand and Unit references
+const ALLOWED_DOSAGE_FORMS = [
+  "Tablet",
+  "Capsule",
+  "Syrup",
+  "Suspension",
+  "Ointment",
+  "Cream",
+  "Gel",
+  "Injection",
+  "Drops",
+  "Inhaler",
+  "Spray",
+  "Powder",
+  "Sachet",
+  "Suppository",
+  "Lotion",
+  "Patch",
+];
+
 const validateReferenceIds = (data) => {
   for (const field of ["category", "brand", "unit"]) {
     const value = data[field];
@@ -25,48 +41,27 @@ const validateReferenceIds = (data) => {
 const normalizeReferenceIds = (data) => {
   for (const field of ["category", "brand", "unit"]) {
     if (data[field] === "" || data[field] === undefined) {
-      if (data[field] === "") data[field] = null;
+      data[field] = null;
     }
   }
 
   return data;
 };
-const removeUploadedFile = (filePath) => {
-  if (!filePath) return;
-  try {
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-      console.log("Uploaded image removed:", filePath);
-    }
-  } catch (error) {
-    console.error("Error removing uploaded image:", error.message);
+
+const normalizeMedicineFields = (data) => {
+  if (data.dosageForm === "") {
+    delete data.dosageForm;
   }
-};
 
-const removeProductImage = (imagePath) => {
-  if (!imagePath) return;
-  try {
-    let imageName = imagePath;
-    try {
-      imageName = new URL(imagePath).pathname;
-    } catch {
-      // Keep original path if it is not a URL
-    }
-    const filename = path.basename(String(imageName).replace(/\\/g, "/"));
-    if (!filename) return;
-    const uploadsDir = path.resolve(process.cwd(), "src", "uploads");
-
-    const fullImagePath = path.join(uploadsDir, filename);
-
-    if (fs.existsSync(fullImagePath)) {
-      fs.unlinkSync(fullImagePath);
-      console.log("Product image deleted:", fullImagePath);
-    } else {
-      console.log("Product image not found:", fullImagePath);
-    }
-  } catch (error) {
-    console.error("Error deleting product image:", error.message);
+  if (data.batchNumber !== undefined && data.batchNumber !== null) {
+    data.batchNumber = String(data.batchNumber).trim().toUpperCase();
   }
+
+  if (data.expiryDate === "" || data.expiryDate === null) {
+    data.expiryDate = undefined;
+  }
+
+  return data;
 };
 
 const createProduct = async (req, res) => {
@@ -82,8 +77,8 @@ const createProduct = async (req, res) => {
     delete productData.unitName;
 
     const referenceError = validateReferenceIds(productData);
-
     if (referenceError) {
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(400).json({
         success: false,
         message: referenceError,
@@ -91,16 +86,24 @@ const createProduct = async (req, res) => {
     }
 
     normalizeReferenceIds(productData);
+    normalizeMedicineFields(productData);
 
     const openingStock = Number(productData.openingStock);
+    if (!Number.isFinite(openingStock) || openingStock < 0) {
+      if (req.file?.path) await deleteCloudinaryImage(req.file.path);
+      return res.status(400).json({
+        success: false,
+        message: "Invalid opening stock",
+      });
+    }
+    productData.openingStock = openingStock;
 
     productData.stockHistory = [
       {
         productName: productData.name,
         adjustmentType: "opening-stock",
         quantity: openingStock,
-        remaining: openingStock,
-        reason: "Opening stock",
+        reason: productData.reason || "Opening stock",
         change: openingStock,
         totoalAfter: openingStock,
         date: new Date(),
@@ -112,13 +115,16 @@ const createProduct = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: "Product created successfully",
+      message: "Medicine product created successfully",
       data: savedProduct,
     });
   } catch (error) {
+    if (req.file?.path) {
+      await deleteCloudinaryImage(req.file.path);
+    }
+
     if (error.name === "ValidationError") {
       const messages = Object.values(error.errors).map((err) => err.message);
-
       return res.status(400).json({
         success: false,
         message: messages.join(", "),
@@ -131,6 +137,7 @@ const createProduct = async (req, res) => {
     });
   }
 };
+
 const updateProduct = async (req, res) => {
   let newImageUrl = null;
 
@@ -163,7 +170,6 @@ const updateProduct = async (req, res) => {
     delete updateData.stockHistory;
 
     const referenceError = validateReferenceIds(updateData);
-
     if (referenceError) {
       if (req.file?.path) await deleteCloudinaryImage(req.file.path);
       return res.status(400).json({
@@ -173,6 +179,7 @@ const updateProduct = async (req, res) => {
     }
 
     normalizeReferenceIds(updateData);
+    normalizeMedicineFields(updateData);
 
     if (req.file) {
       newImageUrl = req.file.path;
@@ -206,7 +213,6 @@ const updateProduct = async (req, res) => {
       },
     );
 
-    // Sirf is specific product ID ki purani image Cloudinary se delete karein:
     if (
       req.file &&
       existingProduct.image &&
@@ -251,6 +257,7 @@ const deleteProduct = async (req, res) => {
         message: "Product not found",
       });
     }
+
     await Product.findByIdAndDelete(id);
 
     if (product.image) {
@@ -276,6 +283,8 @@ const getProducts = async (req, res) => {
       category,
       brand,
       unit,
+      dosageForm,
+      expiringBefore,
       status = "all",
       stockFilter,
       sortBy = "createdAt",
@@ -291,11 +300,42 @@ const getProducts = async (req, res) => {
         "i",
       );
 
+      const matchingCategories = await mongoose
+        .model("Category")
+        .find({
+          $or: [
+            { name: searchRegex },
+            { formula: searchRegex },
+            { therapeuticClass: searchRegex },
+          ],
+        })
+        .select("_id");
+
       query.$or = [
         { name: searchRegex },
-        { sku: searchRegex },
-        { barcode: searchRegex },
+        { category: { $in: matchingCategories.map((item) => item._id) } },
       ];
+    }
+
+    if (dosageForm && dosageForm !== "all") {
+      if (!ALLOWED_DOSAGE_FORMS.includes(dosageForm)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid dosageForm filter",
+        });
+      }
+      query.dosageForm = dosageForm;
+    }
+
+    if (expiringBefore) {
+      const parsedExpiry = new Date(expiringBefore);
+      if (Number.isNaN(parsedExpiry.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid expiringBefore date",
+        });
+      }
+      query.expiryDate = { $lte: parsedExpiry };
     }
 
     if (status === "active") {
@@ -330,6 +370,11 @@ const getProducts = async (req, res) => {
 
     const allowedSortFields = [
       "name",
+      "genericName",
+      "dosageForm",
+      "strength",
+      "batchNumber",
+      "expiryDate",
       "sku",
       "barcode",
       "createdAt",
@@ -350,7 +395,7 @@ const getProducts = async (req, res) => {
 
     const [products, totalProducts] = await Promise.all([
       Product.find(query)
-        .populate("category", "name")
+        .populate("category", "name formula therapeuticClass")
         .populate("brand", "name")
         .populate("unit", "name")
         .sort(sortOptions)
@@ -400,6 +445,7 @@ const updateStockAdjustment = async (req, res) => {
         message: "Invalid adjustment type",
       });
     }
+
     const qty = Number(quantity);
     if (!Number.isFinite(qty) || qty <= 0) {
       return res.status(400).json({
@@ -407,6 +453,7 @@ const updateStockAdjustment = async (req, res) => {
         message: "Quantity must be greater than zero",
       });
     }
+
     const productDoc = await Product.findById(id);
     if (!productDoc) {
       return res.status(404).json({
@@ -414,8 +461,10 @@ const updateStockAdjustment = async (req, res) => {
         message: "Product not found",
       });
     }
+
     const currentStock = Number(productDoc.openingStock) || 0;
     let stockChange;
+
     if (adjustmentType === "increase") {
       stockChange = qty;
     } else {
@@ -484,6 +533,8 @@ const getAllStockHistory = async (req, res) => {
 
       filter.$or = [
         { name: searchRegex },
+        { genericName: searchRegex },
+        { batchNumber: searchRegex },
         { sku: searchRegex },
         { "stockHistory.productName": searchRegex },
         { "stockHistory.reason": searchRegex },
@@ -513,6 +564,9 @@ const getAllStockHistory = async (req, res) => {
                 _id: "$stockHistory._id",
                 productId: "$_id",
                 productName: "$name",
+                dosageForm: 1,
+                strength: 1,
+                batchNumber: 1,
                 sku: 1,
                 adjustmentType: "$stockHistory.adjustmentType",
                 quantity: "$stockHistory.quantity",
@@ -552,6 +606,7 @@ const getAllStockHistory = async (req, res) => {
     });
   }
 };
+
 module.exports = {
   createProduct,
   updateProduct,

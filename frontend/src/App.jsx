@@ -11,7 +11,6 @@ import Purchases from "./Pages/Admin/Worksapce/Purchases";
 import Customers from "./Pages/Admin/Worksapce/Customers";
 import Suppliers from "./Pages/Admin/Worksapce/Suppliers";
 import Products from "./Pages/Admin/Inventory/Products";
-import Categories from "./Pages/Admin/Inventory/Categories";
 import Brand from "./Pages/Admin/Inventory/Brand";
 import Units from "./Pages/Admin/Inventory/Units";
 import StockOverview from "./Pages/Admin/Inventory/StockOverview";
@@ -27,6 +26,7 @@ import Settings from "./Pages/Admin/Administration/Settings";
 import ActivityLog from "./Pages/Admin/Administration/ActivityLog";
 import ProtectedRoute from "./components/Protected";
 import NotFound from "./Pages/Auth/Page404";
+import SaltFormulas from "./Pages/Admin/Inventory/Categories";
 
 function App() {
   return (
@@ -41,10 +41,10 @@ function App() {
             <Route path="sales-invoices" element={<SaleAndInvoice />} />
             <Route path="purchases" element={<Purchases />} />
             <Route path="customers" element={<Customers />} />
-            <Route path="suppliers" element={<Suppliers />} />
+            <Route path="distributors" element={<Suppliers />} />
             <Route path="products" element={<Products />} />
-            <Route path="categories" element={<Categories />} />
-            <Route path="brands" element={<Brand />} />
+            <Route path="formula" element={<SaltFormulas />} />
+            <Route path="company" element={<Brand />} />
             <Route path="Units" element={<Units />} />
             <Route path="stocks" element={<StockOverview />} />
             <Route path="sale-return" element={<SaleReturns />} />
