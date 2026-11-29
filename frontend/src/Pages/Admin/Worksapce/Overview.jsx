@@ -13,14 +13,14 @@ import {
   ClipboardList,
   Package2,
   Plus,
-  Search,
   ShoppingBag,
   ShoppingCart,
   Tag,
   TrendingDown,
   TrendingUp,
-  Users,
+  FlaskConical,
   Van,
+  Users,
   Wallet,
   X,
 } from "lucide-react";
@@ -37,7 +37,7 @@ import { getSupplierList } from "../../../StoreAndHooks/slices/supplierSlice";
 import { getCustomerList } from "../../../StoreAndHooks/slices/customerSlice";
 import { getAllSaleInvoices } from "../../../StoreAndHooks/slices/saleInvoiceSlice";
 import { useDateFormat } from "../../../StoreAndHooks/hooks/useDateFormat";
-
+import { getCategoryList } from "../../../StoreAndHooks/slices/categorySlice";
 const dateOptions = [
   { label: "Today", value: "today" },
   { label: "Yesterday", value: "yesterday" },
@@ -498,13 +498,16 @@ export default function Overview() {
   const purchaseSummary = purchaseReport.summary || {};
   const expenseSummary = expenseReport.summary || {};
   const paymentReport = reportState.paymentReports || {};
-
+  const { categories = [] } = useSelector((state) => state.categories || {});
+  const totalFormula = categories.length;
+  console.log("________", totalFormula);
   const totalSale = Number(
     salesSummary.totalSales ?? salesSummary.netSales ?? 0,
   );
   const totalPurchase = Number(
     purchaseSummary.netPurchases ?? purchaseSummary.totalPurchases ?? 0,
   );
+
   const totalExpenses = Number(expenseSummary.totalExpenses || 0);
   const netRevenue = totalSale - totalPurchase - totalExpenses;
   const totalReceivables = Number(paymentReport.summary?.totalReceivables || 0);
@@ -522,7 +525,6 @@ export default function Overview() {
   const [totalProducts, setTotalProducts] = useState(0);
   const [lowStock, setLowStock] = useState(0);
 
-  const { customers = [] } = useSelector((state) => state.customers || {});
   const { suppliers = [] } = useSelector((state) => state.suppliers || {});
   const { invoices = [] } = useSelector((state) => state.saleInvoice || {});
   const settings = useSelector(
@@ -542,9 +544,10 @@ export default function Overview() {
       .then((res) => setLowStock(res.data?.length || 0))
       .catch(() => {});
 
-    dispatch(getAllSaleInvoices());
-    dispatch(getCustomerList());
-    dispatch(getSupplierList());
+    dispatch(getAllSaleInvoices({ limit: "all" }));
+    dispatch(getCustomerList({ limit: "all" }));
+    dispatch(getSupplierList({ limit: "all" }));
+    dispatch(getCategoryList({ limit: "all" }));
   }, [dispatch]);
 
   useEffect(() => {
@@ -650,9 +653,9 @@ export default function Overview() {
       bg: "#FEF3C7",
     },
     {
-      title: "Customers",
-      value: customers.length,
-      icon: Users,
+      title: "Total Formula",
+      value: totalFormula,
+      icon: FlaskConical,
       color: "#0D9488",
       bg: "#CCFBF1",
     },

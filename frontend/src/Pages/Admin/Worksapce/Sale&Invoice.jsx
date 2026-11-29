@@ -1,7 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Search, Loader2, View } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Loader2,
+  Eye,
+  Receipt,
+  Calendar,
+  User,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+} from "lucide-react";
 import { useDateFormat } from "../../../StoreAndHooks/hooks/useDateFormat";
 import InvoiceForm from "../Forms/InvoiceForm";
 import ViewInvoiceModal from "../viewModals/InvoiceModal";
@@ -235,7 +246,6 @@ export default function SaleInvoices() {
     dispatch(clearSelectedInvoice());
   };
 
-  // Pass complete medicine information to InvoiceForm
   const sampleProducts = products.map((p) => ({
     id: p._id,
     productId: p._id,
@@ -269,30 +279,46 @@ export default function SaleInvoices() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] p-4 font-sans text-slate-800 sm:p-6">
+    <div className="flex min-h-screen bg-[#F4FBF7] p-4 font-sans text-slate-800 sm:p-6">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              Sales &amp; invoices
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Manage customer invoices and sales transactions.
-            </p>
-          </div>
+        {/* Top Green Pharmacy Banner Header */}
+        <div className="mb-5 overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 p-4 text-white shadow-md sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
+                <Receipt className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg font-bold tracking-tight sm:text-xl">
+                    Sales &amp; Invoices
+                  </h1>
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-50 ring-1 ring-white/25">
+                    Pharmacy POS
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-emerald-100">
+                  Manage customer invoices, prescriptions, and sales
+                  transactions.
+                </p>
+              </div>
+            </div>
 
-          <button
-            onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4" /> New sale
-          </button>
+            <button
+              onClick={openAddModal}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-50 active:scale-[0.99]"
+            >
+              <Plus className="h-4 w-4 text-green-600" /> New Sale
+            </button>
+          </div>
         </div>
 
-        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        {/* Main Card Container */}
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
+          {/* Search & Counter Toolbar */}
+          <div className="flex flex-col gap-3 border-b border-emerald-100/80 bg-gradient-to-r from-emerald-50/50 to-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <div className="relative w-full sm:w-80">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" />
               <input
                 value={search}
                 onChange={(e) =>
@@ -301,28 +327,29 @@ export default function SaleInvoices() {
                     { replace: true },
                   )
                 }
-                placeholder="Search invoice or customer..."
-                className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:ring-1 focus:ring-blue-500"
+                placeholder="Search invoice # or customer..."
+                className="w-full rounded-xl border border-emerald-200/80 bg-emerald-50/30 py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15"
               />
             </div>
 
-            <p className="text-xs text-slate-500">
-              Total invoices:{" "}
-              <span className="font-semibold text-slate-700">
-                {totalInvoices}
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800">
+                <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+                Total Invoices: {totalInvoices}
               </span>
-            </p>
+            </div>
           </div>
 
+          {/* Data Table */}
           <div className="w-full overflow-x-auto">
             <div className="relative">
               <table className="w-full table-auto text-left text-xs text-slate-600">
-                <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase text-slate-400">
+                <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                   <tr>
                     <th className="whitespace-nowrap px-4 py-3">Invoice</th>
                     <th className="whitespace-nowrap px-4 py-3">Date</th>
                     <th className="whitespace-nowrap px-4 py-3">Customer</th>
-                    <th className="whitespace-nowrap px-4 py-3">Total</th>
+                    <th className="whitespace-nowrap px-4 py-3">Total (Rs.)</th>
                     <th className="whitespace-nowrap px-4 py-3">Status</th>
                     <th className="whitespace-nowrap px-4 py-3 text-center">
                       Action
@@ -330,16 +357,18 @@ export default function SaleInvoices() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-emerald-50">
                   {invoices.length === 0 && loading ? (
                     <tr>
                       <td
                         colSpan="6"
-                        className="px-4 py-8 text-center text-slate-400"
+                        className="px-4 py-10 text-center text-slate-500"
                       >
                         <div className="flex items-center justify-center gap-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                          Loading sale invoices...
+                          <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                          <span className="font-medium">
+                            Loading sale invoices...
+                          </span>
                         </div>
                       </td>
                     </tr>
@@ -347,9 +376,18 @@ export default function SaleInvoices() {
                     <tr>
                       <td
                         colSpan="6"
-                        className="px-4 py-8 text-center text-slate-400"
+                        className="px-4 py-10 text-center text-slate-400"
                       >
-                        No sale invoices found.
+                        <div className="flex flex-col items-center justify-center gap-1.5">
+                          <Receipt className="h-7 w-7 text-emerald-300" />
+                          <p className="text-xs font-semibold text-slate-600">
+                            No sale invoices found
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            Click &ldquo;New Sale&rdquo; to create your first
+                            pharmacy invoice.
+                          </p>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -364,46 +402,70 @@ export default function SaleInvoices() {
                       return (
                         <tr
                           key={inv._id}
-                          className="transition-colors duration-150 hover:bg-slate-50/80"
+                          className="transition-colors duration-150 hover:bg-emerald-50/40"
                         >
-                          <td className="whitespace-nowrap px-4 py-3 font-semibold text-blue-600">
-                            {inv.invoiceNumber}
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+                              {inv.invoiceNumber}
+                            </span>
                           </td>
+
                           <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                            {formatDate(inv.invoiceDate || inv.createdAt)}
+                            <span className="inline-flex items-center gap-1.5">
+                              <Calendar className="h-3.5 w-3.5 text-emerald-600/70" />
+                              {formatDate(inv.invoiceDate || inv.createdAt)}
+                            </span>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
-                            {inv.customer?.name ||
-                              inv.customerDetails?.name ||
-                              "N/A"}
+
+                          <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
+                            <span className="inline-flex items-center gap-1.5">
+                              <User className="h-3.5 w-3.5 text-emerald-600/70" />
+                              {inv.customer?.name ||
+                                inv.customerDetails?.name ||
+                                "Walk-in Customer"}
+                            </span>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">
+
+                          <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-800">
+                            Rs.{" "}
                             {Number(inv.grandTotal || 0).toLocaleString(
-                              "en-US",
+                              "en-PK",
                               {
                                 minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
                               },
                             )}
                           </td>
+
                           <td className="whitespace-nowrap px-4 py-3">
                             <span
-                              className={`inline-block rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ${
                                 status === "Paid"
-                                  ? "border-emerald-200 bg-emerald-50 text-emerald-600"
+                                  ? "bg-green-100 text-green-800 ring-green-300"
                                   : status === "Partial"
-                                    ? "border-amber-200 bg-amber-50 text-amber-600"
-                                    : "border-rose-200 bg-rose-50 text-rose-600"
+                                    ? "bg-amber-50 text-amber-700 ring-amber-200"
+                                    : "bg-rose-50 text-rose-700 ring-rose-200"
                               }`}
                             >
+                              {status === "Paid" ? (
+                                <CheckCircle2 className="h-3 w-3 text-green-600" />
+                              ) : status === "Partial" ? (
+                                <Clock className="h-3 w-3 text-amber-600" />
+                              ) : (
+                                <AlertCircle className="h-3 w-3 text-rose-600" />
+                              )}
                               {status}
                             </span>
                           </td>
+
                           <td className="whitespace-nowrap px-4 py-3 text-center">
                             <button
                               onClick={() => handleViewInvoice(inv._id)}
-                              className="inline-flex items-center font-semibold text-blue-600 transition-colors hover:text-blue-800"
+                              title="View Invoice"
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/60 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100"
                             >
-                              <View size={17} />
+                              <Eye size={14} />
+                              View
                             </button>
                           </td>
                         </tr>
@@ -414,9 +476,9 @@ export default function SaleInvoices() {
               </table>
 
               {loading && invoices.length > 0 && (
-                <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-blue-600 shadow-sm">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Updating
+                <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/95 px-3 py-1 text-[10px] font-semibold text-emerald-700 shadow-sm">
+                  <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
+                  Updating...
                 </div>
               )}
             </div>
