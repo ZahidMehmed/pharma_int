@@ -1,6 +1,6 @@
 const Supplier = require("../ScheemaModals/supplierModal");
 const TransactionRecords = require("../ScheemaModals/Accounts/paymentModal");
-
+const { deleteCloudinaryImage } = require("../MiddleWares/Multer");
 const getSupplierDisplayName = (supplier) =>
   String(
     supplier?.name ||
