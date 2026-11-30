@@ -503,7 +503,6 @@ export default function Overview() {
   const paymentReport = reportState.paymentReports || {};
   const { categories = [] } = useSelector((state) => state.categories || {});
   const totalFormula = categories.length;
-  console.log("________", totalFormula);
   const totalSale = Number(
     salesSummary.totalSales ?? salesSummary.netSales ?? 0,
   );

@@ -6,7 +6,6 @@ const ErrorPopup = () => {
 
   useEffect(() => {
     const handleError = (event) => {
-      console.log("POPUP ERROR:", event.detail);
       setError(event.detail);
     };
 
