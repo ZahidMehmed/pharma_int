@@ -48,7 +48,7 @@ const createTeamMember = async (req, res) => {
       isActive = true,
       assignedRoles = [],
       individualPermissions = [],
-      permissionsCustomized = true,
+      permissionsCustomized = false,
     } = req.body;
 
     if (!name?.trim() || !username?.trim() || !email?.trim() || !password) {
@@ -305,7 +305,6 @@ const updateTeamMember = async (req, res) => {
       }
 
       member.individualPermissions = [...new Set(individualPermissions)];
-      member.permissionsCustomized = true;
     }
 
     if (permissionsCustomized !== undefined) {
