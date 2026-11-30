@@ -18,22 +18,22 @@ const validatePermissions = (permissions) => {
 };
 
 const validateRoles = async (assignedRoles) => {
-  if (!Array.isArray(assignedRoles)) return false;
-
-  if (!assignedRoles.every((id) => mongoose.isValidObjectId(id))) {
+  if (!Array.isArray(assignedRoles) || assignedRoles.length > 1) {
     return false;
   }
 
-  const uniqueRoles = [...new Set(assignedRoles.map(String))];
+  if (assignedRoles.length === 0) return true;
 
-  if (uniqueRoles.length !== assignedRoles.length) return false;
+  if (!mongoose.isValidObjectId(assignedRoles[0])) {
+    return false;
+  }
 
-  const count = await Role.countDocuments({
-    _id: { $in: uniqueRoles },
-    isActive: true,
-  });
-
-  return count === uniqueRoles.length;
+  return Boolean(
+    await Role.findOne({
+      _id: assignedRoles[0],
+      isActive: true,
+    }),
+  );
 };
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -48,6 +48,7 @@ const createTeamMember = async (req, res) => {
       isActive = true,
       assignedRoles = [],
       individualPermissions = [],
+      permissionsCustomized = true,
     } = req.body;
 
     if (!name?.trim() || !username?.trim() || !email?.trim() || !password) {
@@ -99,10 +100,11 @@ const createTeamMember = async (req, res) => {
       username: normalizedUsername,
       email: normalizedEmail,
       password: hashedPassword,
+      isActive,
       assignedRoles,
       individualPermissions,
+      permissionsCustomized,
     });
-
     const data = await TeamMember.findById(member._id)
       .select("-password")
       .populate("assignedRoles", "name slug");
@@ -213,6 +215,7 @@ const updateTeamMember = async (req, res) => {
       isActive,
       assignedRoles,
       individualPermissions,
+      permissionsCustomized,
     } = req.body;
 
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -286,7 +289,7 @@ const updateTeamMember = async (req, res) => {
       if (!(await validateRoles(assignedRoles))) {
         return res.status(400).json({
           success: false,
-          message: "One or more assigned roles are invalid or inactive",
+          message: "Only one valid active role can be assigned",
         });
       }
 
@@ -301,7 +304,19 @@ const updateTeamMember = async (req, res) => {
         });
       }
 
-      member.individualPermissions = individualPermissions;
+      member.individualPermissions = [...new Set(individualPermissions)];
+      member.permissionsCustomized = true;
+    }
+
+    if (permissionsCustomized !== undefined) {
+      if (typeof permissionsCustomized !== "boolean") {
+        return res.status(400).json({
+          success: false,
+          message: "permissionsCustomized must be a boolean",
+        });
+      }
+
+      member.permissionsCustomized = permissionsCustomized;
     }
 
     if (name !== undefined) {
@@ -448,9 +463,14 @@ const login = async (req, res) => {
       (role) => role.permissions || [],
     );
 
-    const allPermissions = [
-      ...new Set([...rolePermissions, ...(user.individualPermissions || [])]),
-    ];
+    const allPermissions = user.permissionsCustomized
+      ? user.individualPermissions || []
+      : [
+          ...new Set([
+            ...rolePermissions,
+            ...(user.individualPermissions || []),
+          ]),
+        ];
 
     const permissionMap = {};
 

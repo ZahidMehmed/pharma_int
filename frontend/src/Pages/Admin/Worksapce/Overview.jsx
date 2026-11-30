@@ -23,6 +23,8 @@ import {
   Users,
   Wallet,
   X,
+  Pill,
+  VanIcon,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -32,6 +34,7 @@ import {
   getExpenseReports,
   getPaymentReports,
 } from "../../../StoreAndHooks/slices/reportSlice";
+import "../../../assets/css/animation.css";
 import { getProducts } from "../../../StoreAndHooks/slices/productSlice";
 import { getSupplierList } from "../../../StoreAndHooks/slices/supplierSlice";
 import { getCustomerList } from "../../../StoreAndHooks/slices/customerSlice";
@@ -653,7 +656,7 @@ export default function Overview() {
       bg: "#FEF3C7",
     },
     {
-      title: "Total Formula",
+      title: "Generic name / Salts",
       value: totalFormula,
       icon: FlaskConical,
       color: "#0D9488",
@@ -1195,15 +1198,40 @@ export default function Overview() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: "Add Product", path: "/products", icon: Package2 },
-                { label: "Add Category", path: "/categories", icon: Tag },
-                { label: "Customers", path: "/customers", icon: Users },
+                {
+                  label: "Add Medicines",
+                  path: "/products",
+                  icon: Pill,
+                  cardTheme:
+                    "border-emerald-200/80 bg-emerald-50/60 hover:border-emerald-400 hover:bg-emerald-50",
+                  iconTheme:
+                    "bg-gradient-to-br from-emerald-500 to-emerald-700",
+                },
+                {
+                  label: "Add Generic / Salts",
+                  path: "/categories",
+                  icon: FlaskConical,
+                  cardTheme:
+                    "border-cyan-200/80 bg-cyan-50/60 hover:border-cyan-400 hover:bg-cyan-50",
+                  iconTheme: "bg-gradient-to-br from-cyan-500 to-teal-700",
+                },
+                {
+                  label: "Distributors",
+                  path: "/distributors",
+                  icon: VanIcon,
+                  cardTheme:
+                    "border-blue-200/80 bg-blue-50/60 hover:border-blue-400 hover:bg-blue-50",
+                  iconTheme: "bg-gradient-to-br from-blue-500 to-indigo-600",
+                },
                 {
                   label: "New Sale",
                   path: "/sales-invoices",
                   icon: ShoppingCart,
+                  cardTheme:
+                    "border-amber-200/80 bg-amber-50/60 hover:border-amber-400 hover:bg-amber-50",
+                  iconTheme: "bg-gradient-to-br from-amber-500 to-orange-600",
                 },
               ].map((action) => {
                 const Icon = action.icon;
@@ -1211,12 +1239,14 @@ export default function Overview() {
                   <NavLink
                     key={action.label}
                     to={action.path}
-                    className="pharma-action flex min-w-0 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-[#F7FCF8] px-2 py-4 text-center no-underline hover:bg-emerald-50"
+                    className={`pharma-action-card flex min-w-0 flex-col items-center justify-center rounded-xl border px-2 py-4 text-center ${action.cardTheme}`}
                   >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-md shadow-emerald-900/10">
+                    <span
+                      className={`pharma-action-icon flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm ${action.iconTheme}`}
+                    >
                       <Icon size={19} />
                     </span>
-                    <span className="mt-2 text-[10px] font-bold text-slate-700 sm:text-xs">
+                    <span className="pharma-action-label mt-2.5 text-[11px] font-bold text-slate-700 sm:text-xs">
                       {action.label}
                     </span>
                   </NavLink>

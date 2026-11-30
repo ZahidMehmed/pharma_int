@@ -716,39 +716,8 @@ export default function ProductFormModal({
                     placeholder={selectedFormConfig.valuePlaceholder}
                     disabled={submitting}
                   />
-                  <Field label="Measurement unit" name="packUnit">
-                    <select
-                      id="packUnit"
-                      name="packUnit"
-                      value={formData.packUnit}
-                      onChange={handleChange}
-                      disabled={submitting}
-                      className={inputClass}
-                    >
-                      {selectedFormConfig.unitOptions.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
                 </>
               )}
-
-              <div className={isStripForm ? "" : "sm:col-span-2"}>
-                <Field
-                  label="Item specification note (optional)"
-                  name="packNotes"
-                  value={formData.packNotes}
-                  onChange={handleChange}
-                  placeholder={
-                    isStripForm
-                      ? `e.g. Alu-PVC strip of ${formData.unitsPerStrip || "10"} ${selectedFormConfig.label.toLowerCase()}s`
-                      : `e.g. ${formData.packSize || "120"} ${formData.packUnit || ""} per ${selectedFormConfig.label.toLowerCase()}`
-                  }
-                  disabled={submitting}
-                />
-              </div>
             </Section>
 
             <Section icon={Pill} title="Medicine identification">
@@ -852,22 +821,6 @@ export default function ProductFormModal({
                 value={formData.minimumStock}
                 onChange={handleChange}
                 placeholder="5"
-                disabled={submitting}
-              />
-              <Field
-                label="Batch / Lot number"
-                name="batchNumber"
-                value={formData.batchNumber}
-                onChange={handleChange}
-                placeholder="e.g. BTH-2026-A"
-                disabled={submitting}
-              />
-              <Field
-                label="Expiry date"
-                name="expiryDate"
-                type="date"
-                value={formData.expiryDate}
-                onChange={handleChange}
                 disabled={submitting}
               />
             </Section>

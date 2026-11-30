@@ -142,18 +142,32 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-4">
         <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl">
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-100 bg-white px-4 py-2.5 sm:px-5">
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900">
-                {title || "Invoice Details"}
-              </h3>
-              <p className="mt-0.5 text-[10px] text-slate-500">
-                {invoice.invoiceNumber} <span className="mx-1">•</span>
-                {formatDate(invoice.invoiceDate)}
-              </p>
+          <div className="flex shrink-0 flex-col gap-3 border-b border-emerald-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            {/* Top Row on Mobile / Left Side on Desktop */}
+            <div className="flex items-start justify-between gap-2 sm:min-w-0 sm:flex-1">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold text-slate-900">
+                  {title || "Invoice Details"}
+                </h3>
+                <p className="mt-0.5 text-[10px] text-slate-500">
+                  {invoice.invoiceNumber}
+                  <span className="mx-1">•</span>
+                  {formatDate(invoice.invoiceDate)}
+                </p>
+              </div>
+
+              {/* Close Button for Mobile Only */}
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:hidden"
+              >
+                ×
+              </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            {/* Bottom Row on Mobile / Right Side on Desktop */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
               <button
                 type="button"
                 onClick={handlePrint}
@@ -161,7 +175,6 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
               >
                 Print
               </button>
-
               <button
                 type="button"
                 onClick={handlePrint}
@@ -169,7 +182,6 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
               >
                 Download PDF
               </button>
-
               <button
                 type="button"
                 onClick={() => setIsReturnModalOpen(true)}
@@ -178,10 +190,11 @@ export default function ViewInvoiceModal({ invoice, onClose, title }) {
                 + Create Return
               </button>
 
+              {/* Close Button for Desktop Only */}
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="hidden h-7 w-7 items-center justify-center rounded-lg text-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:flex"
               >
                 ×
               </button>

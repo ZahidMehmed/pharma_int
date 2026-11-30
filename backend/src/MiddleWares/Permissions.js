@@ -4,7 +4,9 @@ const checkPermission = (module, action) => {
   return async (req, res, next) => {
     try {
       const user = await TeamMember.findById(req.userId)
-        .select("isActive assignedRoles individualPermissions")
+        .select(
+          "isActive assignedRoles individualPermissions permissionsCustomized",
+        )
         .populate({
           path: "assignedRoles",
           select: "permissions isActive",
@@ -21,20 +23,16 @@ const checkPermission = (module, action) => {
         .filter((role) => role && role.isActive)
         .flatMap((role) => role.permissions || []);
 
-      const allPermissions = [
-        ...rolePermissions,
-        ...(user.individualPermissions || []),
-      ];
+      const allPermissions = user.permissionsCustomized
+        ? user.individualPermissions || []
+        : [
+            ...new Set([
+              ...rolePermissions,
+              ...(user.individualPermissions || []),
+            ]),
+          ];
 
       const requiredPermission = `${module}.${action}`;
-
-      console.log("Logged-in User ID:", req.userId);
-      console.log("Required Permission:", requiredPermission);
-      console.log("All Permissions:", allPermissions);
-      console.log(
-        "Permission Match:",
-        allPermissions.includes(requiredPermission),
-      );
 
       if (!allPermissions.includes(requiredPermission)) {
         return res.status(403).json({
@@ -46,6 +44,7 @@ const checkPermission = (module, action) => {
       next();
     } catch (error) {
       console.log("Permission Error:", error);
+
       return res.status(500).json({
         success: false,
         message: error.message,

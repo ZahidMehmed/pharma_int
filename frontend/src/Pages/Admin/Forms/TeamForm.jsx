@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
   UserPlus,
@@ -19,6 +19,29 @@ import { MODULES } from "../Administration/Module";
 
 const actionsList = ["view", "add", "edit", "delete"];
 
+const formatPermissions = (list = []) => {
+  const result = {};
+
+  list.forEach((permission) => {
+    if (typeof permission !== "string") return;
+
+    const [module, action] = permission.split(".");
+    if (!module || !action) return;
+
+    if (!result[module]) result[module] = {};
+    result[module][action] = true;
+  });
+
+  return result;
+};
+
+const getPermissionList = (permissions = {}) =>
+  Object.entries(permissions).flatMap(([module, actions]) =>
+    actionsList
+      .filter((action) => actions?.[action])
+      .map((action) => `${module}.${action}`),
+  );
+
 export default function TeamMemberModal({
   isOpen,
   onClose,
@@ -37,6 +60,12 @@ export default function TeamMemberModal({
   const [permissions, setPermissions] = useState({});
   const [popup, setPopup] = useState(null);
 
+  const selectedRole = useMemo(
+    () =>
+      roles.find((role) => String(role._id) === String(selectedRoles[0] || "")),
+    [roles, selectedRoles],
+  );
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -48,26 +77,14 @@ export default function TeamMemberModal({
       setEmail(memberData.email || "");
       setPassword("");
       setAccountActive(memberData.isActive ?? true);
-      setSelectedRoles(
-        (memberData.assignedRoles || []).map((role) =>
-          typeof role === "object" ? role._id : role,
-        ),
-      );
 
-      const formattedPermissions = {};
+      const assignedRole = memberData.assignedRoles?.[0];
+      const roleId =
+        typeof assignedRole === "object" ? assignedRole?._id : assignedRole;
 
-      (memberData.individualPermissions || []).forEach((permission) => {
-        const [module, action] = permission.split(".");
-        if (!module || !action) return;
+      setSelectedRoles(roleId ? [String(roleId)] : []);
 
-        if (!formattedPermissions[module]) {
-          formattedPermissions[module] = {};
-        }
-
-        formattedPermissions[module][action] = true;
-      });
-
-      setPermissions(formattedPermissions);
+      setPermissions(formatPermissions(memberData.individualPermissions || []));
     } else {
       setName("");
       setUsername("");
@@ -81,22 +98,15 @@ export default function TeamMemberModal({
 
   useEffect(() => {
     if (!error || !isOpen) return;
-
-    setPopup({
-      type: "error",
-      message: error,
-    });
+    setPopup({ type: "error", message: error });
   }, [error, isOpen]);
 
   useEffect(() => {
     if (!popup) return;
 
     const timer = setTimeout(() => {
-      if (popup.type === "success") {
-        onClose();
-      } else {
-        setPopup(null);
-      }
+      if (popup.type === "success") onClose();
+      else setPopup(null);
     }, 3000);
 
     return () => clearTimeout(timer);
@@ -104,57 +114,76 @@ export default function TeamMemberModal({
 
   if (!isOpen) return null;
 
+  const inputClass =
+    "w-full rounded-xl border border-emerald-200/80 bg-emerald-50/30 py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15 disabled:bg-slate-100";
+
   const handleRoleToggle = (roleId) => {
-    setSelectedRoles((prev) =>
-      prev.includes(roleId)
-        ? prev.filter((id) => id !== roleId)
-        : [...prev, roleId],
-    );
+    const id = String(roleId);
+    const currentId = String(selectedRoles[0] || "");
+
+    if (currentId === id) {
+      setSelectedRoles([]);
+      setPermissions({});
+      return;
+    }
+
+    const role = roles.find((item) => String(item._id) === id);
+    setSelectedRoles([id]);
+    setPermissions(formatPermissions(role?.permissions || []));
   };
 
   const handlePermissionChange = (moduleName, action) => {
-    setPermissions((prev) => ({
-      ...prev,
-      [moduleName]: {
-        ...prev[moduleName],
-        [action]: !prev[moduleName]?.[action],
-      },
-    }));
+    setPermissions((prev) => {
+      const next = { ...prev };
+      const nextModule = { ...(prev[moduleName] || {}) };
+
+      if (nextModule[action]) {
+        delete nextModule[action];
+      } else {
+        nextModule[action] = true;
+      }
+
+      next[moduleName] = nextModule;
+      return next;
+    });
   };
 
-  const isRowAllSelected = (module) => {
-    const allowed = actionsList.filter((a) => module.actions.includes(a));
-    if (allowed.length === 0) return false;
-    return allowed.every((action) =>
-      Boolean(permissions[module.name]?.[action]),
-    );
-  };
+  const isRowAllSelected = (module) =>
+    module.actions.length > 0 &&
+    module.actions.every((action) => permissions[module.name]?.[action]);
 
   const handleToggleRowAll = (module) => {
-    const allowed = actionsList.filter((a) => module.actions.includes(a));
     const allChecked = isRowAllSelected(module);
 
     setPermissions((prev) => {
+      const next = { ...prev };
       const nextModule = { ...(prev[module.name] || {}) };
-      allowed.forEach((action) => {
-        nextModule[action] = !allChecked;
+
+      module.actions.forEach((action) => {
+        if (allChecked) {
+          delete nextModule[action];
+        } else {
+          nextModule[action] = true;
+        }
       });
-      return {
-        ...prev,
-        [module.name]: nextModule,
-      };
+
+      next[module.name] = nextModule;
+      return next;
     });
   };
 
   const handleSelectAllPermissions = () => {
-    const allPerms = {};
+    const next = {};
+
     MODULES.forEach((module) => {
-      allPerms[module.name] = {};
+      next[module.name] = {};
+
       module.actions.forEach((action) => {
-        allPerms[module.name][action] = true;
+        next[module.name][action] = true;
       });
     });
-    setPermissions(allPerms);
+
+    setPermissions(next);
   };
 
   const handleClearAllPermissions = () => {
@@ -165,12 +194,7 @@ export default function TeamMemberModal({
     e.preventDefault();
     setPopup(null);
 
-    const individualPermissions = Object.entries(permissions).flatMap(
-      ([module, moduleActions]) =>
-        actionsList
-          .filter((action) => moduleActions?.[action])
-          .map((action) => `${module}.${action}`),
-    );
+    const individualPermissions = getPermissionList(permissions);
 
     const formData = {
       name: name.trim(),
@@ -179,18 +203,15 @@ export default function TeamMemberModal({
       isActive: accountActive,
       assignedRoles: selectedRoles,
       individualPermissions,
+      permissionsCustomized: true,
     };
 
-    if (password.trim()) {
-      formData.password = password;
-    }
-
-    if (memberData?._id) {
-      formData._id = memberData._id;
-    }
+    if (password.trim()) formData.password = password;
+    if (memberData?._id) formData._id = memberData._id;
 
     try {
       await onSave(formData);
+
       setPopup({
         type: "success",
         message: memberData
@@ -201,73 +222,59 @@ export default function TeamMemberModal({
       setPopup({
         type: "error",
         message:
-          err?.message ||
           err?.response?.data?.message ||
+          err?.message ||
           "Something went wrong. Please try again.",
       });
     }
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-emerald-200/80 bg-emerald-50/30 py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15 disabled:bg-slate-100";
+  const selectedCount = getPermissionList(permissions).length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 px-4 py-6 backdrop-blur-sm">
       <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         <div className="shrink-0 bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-4 py-3 text-white">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
-                <UserPlus size={16} className="text-white" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="truncate text-sm font-bold tracking-tight">
+            <div className="flex items-center gap-3">
+              <UserPlus size={18} />
+              <div>
+                <h2 className="text-sm font-bold">
                   {memberData ? "Edit permissions" : "Add team member"}
                 </h2>
-                <p className="mt-0.5 truncate text-[10px] text-emerald-100">
-                  Assign shared roles or individual module permissions.
+                <p className="text-[10px] text-emerald-100">
+                  Assign one shared role or customize individual permissions.
                 </p>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl bg-white/10 p-1.5 text-white/85 transition hover:bg-white/20 hover:text-white"
-            >
-              <X size={16} />
+            <button type="button" onClick={onClose}>
+              <X size={17} />
             </button>
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5 text-xs sm:p-4">
+        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5 sm:p-4">
           <form
             id="team-permissions-form"
             onSubmit={handleSubmit}
             className="space-y-3.5"
           >
             <div className="space-y-3 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                  Account Details
-                </span>
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                  Profile
-                </span>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                Account Details
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                    Name <span className="text-rose-500">*</span>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Name *
                   </label>
                   <div className="relative">
                     <User
                       size={14}
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
                     />
                     <input
-                      type="text"
                       required
                       placeholder="Full name"
                       value={name}
@@ -278,16 +285,15 @@ export default function TeamMemberModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                    Username <span className="text-rose-500">*</span>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Username *
                   </label>
                   <div className="relative">
                     <AtSign
                       size={14}
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
                     />
                     <input
-                      type="text"
                       required
                       placeholder="username"
                       value={username}
@@ -296,17 +302,15 @@ export default function TeamMemberModal({
                     />
                   </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                    Email <span className="text-rose-500">*</span>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Email *
                   </label>
                   <div className="relative">
                     <Mail
                       size={14}
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
                     />
                     <input
                       type="email"
@@ -320,14 +324,13 @@ export default function TeamMemberModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                    Password{" "}
-                    {!memberData && <span className="text-rose-500">*</span>}
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Password {!memberData && "*"}
                   </label>
                   <div className="relative">
                     <Lock
                       size={14}
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600"
                     />
                     <input
                       type="password"
@@ -346,7 +349,7 @@ export default function TeamMemberModal({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-emerald-100/80 bg-emerald-50/40 px-3 py-2">
+              <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/40 px-3 py-2">
                 <div>
                   <p className="text-xs font-semibold text-slate-700">
                     Account active
@@ -355,69 +358,48 @@ export default function TeamMemberModal({
                     Allow login and system access
                   </p>
                 </div>
-
-                <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={accountActive}
+                  onClick={() => setAccountActive((prev) => !prev)}
+                  className={`relative h-5 w-9 rounded-full ${accountActive ? "bg-green-600" : "bg-slate-300"}`}
+                >
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                      accountActive
-                        ? "bg-green-100 text-green-800 ring-1 ring-green-300"
-                        : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        accountActive ? "bg-green-600" : "bg-slate-400"
-                      }`}
-                    />
-                    {accountActive ? "Active" : "Inactive"}
-                  </span>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={accountActive}
-                    onClick={() => setAccountActive((prev) => !prev)}
-                    className={`relative h-5 w-9 rounded-full transition-colors ${
-                      accountActive ? "bg-green-600" : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${
-                        accountActive ? "right-0.5" : "left-0.5"
-                      }`}
-                    />
-                  </button>
-                </div>
+                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm ${accountActive ? "right-0.5" : "left-0.5"}`}
+                  />
+                </button>
               </div>
             </div>
 
             <div className="space-y-3 rounded-xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/70 to-white p-3.5 shadow-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                     <ShieldCheck size={14} className="text-emerald-600" />
                     Shared roles
                   </h3>
                   <p className="mt-0.5 text-[10px] text-slate-500">
-                    Permissions from selected roles and individual permissions
-                    are combined.
+                    Select one role. Its permissions can be customized below.
                   </p>
                 </div>
-                <span className="rounded-full bg-green-100/80 px-2 py-0.5 text-[10px] font-semibold text-green-800">
-                  {selectedRoles.length} Selected
+                <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-800">
+                  {selectedRoles.length ? "1 Selected" : "None"}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                 {roles.map((role) => {
-                  const checked = selectedRoles.includes(role._id);
+                  const checked =
+                    String(selectedRoles[0] || "") === String(role._id);
+
                   return (
                     <label
                       key={role._id}
                       className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
                         checked
-                          ? "border-emerald-400 bg-emerald-50/80 text-emerald-900 shadow-sm"
-                          : "border-emerald-100 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40"
+                          ? "border-emerald-400 bg-emerald-50 text-emerald-900 shadow-sm"
+                          : "border-emerald-100 bg-white text-slate-700 hover:border-emerald-300"
                       }`}
                     >
                       <span className="truncate text-xs font-medium">
@@ -432,12 +414,25 @@ export default function TeamMemberModal({
                     </label>
                   );
                 })}
-                {roles.length === 0 && (
+
+                {!roles.length && (
                   <p className="col-span-full py-2 text-center text-xs text-slate-400">
                     No roles found. Please create a role first.
                   </p>
                 )}
               </div>
+
+              {selectedRole && (
+                <div className="rounded-lg border border-emerald-100 bg-white px-3 py-2">
+                  <p className="text-[11px] font-semibold text-emerald-700">
+                    {selectedRole.name} role selected
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    {selectedRole.permissions?.length || 0} role permissions
+                    loaded. You can add or remove any permission below.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="overflow-hidden rounded-xl border border-emerald-200/70 bg-white shadow-sm">
@@ -446,10 +441,12 @@ export default function TeamMemberModal({
                   <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                     <KeyRound size={14} className="text-emerald-600" />
                     Individual permissions
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-800">
+                      {selectedCount} selected
+                    </span>
                   </h3>
                   <p className="mt-0.5 text-[10px] text-slate-500">
-                    Toggle individual actions or click <strong>All</strong> on a
-                    row to select/deselect all 4 permissions at once.
+                    Customize the final permissions for this team member.
                   </p>
                 </div>
 
@@ -457,7 +454,7 @@ export default function TeamMemberModal({
                   <button
                     type="button"
                     onClick={handleSelectAllPermissions}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-50"
                   >
                     <CheckCheck size={12} />
                     Select all
@@ -465,7 +462,7 @@ export default function TeamMemberModal({
                   <button
                     type="button"
                     onClick={handleClearAllPermissions}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"
                   >
                     Clear all
                   </button>
@@ -473,31 +470,30 @@ export default function TeamMemberModal({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full whitespace-nowrap text-left text-xs">
                   <thead className="border-b border-emerald-100 bg-emerald-50/70 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                     <tr>
                       <th className="px-4 py-2.5">Module</th>
-                      <th className="px-3 py-2.5 text-center">All (4)</th>
+                      <th className="px-3 py-2.5 text-center">All</th>
                       <th className="px-3 py-2.5 text-center">View</th>
                       <th className="px-3 py-2.5 text-center">Add</th>
                       <th className="px-3 py-2.5 text-center">Edit</th>
                       <th className="px-3 py-2.5 text-center">Delete</th>
                     </tr>
                   </thead>
+
                   <tbody className="divide-y divide-emerald-100/70">
                     {MODULES.map((module) => {
                       const rowAllChecked = isRowAllSelected(module);
+
                       return (
                         <tr
                           key={module.name}
-                          className="transition-colors hover:bg-emerald-50/40"
+                          className="hover:bg-emerald-50/40"
                         >
-                          <td className="whitespace-nowrap px-4 py-2.5 font-semibold text-slate-800">
+                          <td className="px-4 py-2.5 font-semibold text-slate-800">
                             <span className="inline-flex items-center gap-1.5">
-                              <Layers
-                                size={12}
-                                className="text-emerald-600/80"
-                              />
+                              <Layers size={12} className="text-emerald-600" />
                               {module.label}
                             </span>
                           </td>
@@ -506,19 +502,13 @@ export default function TeamMemberModal({
                             <button
                               type="button"
                               onClick={() => handleToggleRowAll(module)}
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition ${
+                              className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold ${
                                 rowAllChecked
-                                  ? "border-green-600 bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-sm"
-                                  : "border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100"
+                                  ? "border-green-600 bg-green-600 text-white"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
                               }`}
                             >
-                              <input
-                                type="checkbox"
-                                readOnly
-                                checked={rowAllChecked}
-                                className="h-3 w-3 cursor-pointer rounded border-emerald-300 text-green-600"
-                              />
-                              All
+                              {rowAllChecked ? "✓ All" : "All"}
                             </button>
                           </td>
 
@@ -528,19 +518,24 @@ export default function TeamMemberModal({
                               className="px-3 py-2.5 text-center"
                             >
                               {module.actions.includes(action) ? (
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(
-                                    permissions[module.name]?.[action],
-                                  )}
-                                  onChange={() =>
-                                    handlePermissionChange(module.name, action)
-                                  }
-                                  className="h-4 w-4 cursor-pointer rounded border-emerald-300 text-green-600 focus:ring-emerald-500"
-                                />
+                                <div className="flex justify-center">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(
+                                      permissions[module.name]?.[action],
+                                    )}
+                                    onChange={() =>
+                                      handlePermissionChange(
+                                        module.name,
+                                        action,
+                                      )
+                                    }
+                                    className="h-4 w-4 cursor-pointer rounded border-emerald-300 text-green-600 focus:ring-emerald-500"
+                                  />
+                                </div>
                               ) : (
                                 <span className="font-bold text-slate-300">
-                                  &mdash;
+                                  —
                                 </span>
                               )}
                             </td>
@@ -560,15 +555,16 @@ export default function TeamMemberModal({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
           >
             Cancel
           </button>
+
           <button
             type="submit"
             form="team-permissions-form"
             disabled={loading || popup?.type === "success"}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2 text-[11px] font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 px-4 py-2 text-[11px] font-semibold text-white shadow-sm hover:from-green-700 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
               <Loader2 size={14} className="animate-spin" />
@@ -594,9 +590,9 @@ export default function TeamMemberModal({
           }`}
         >
           {popup.type === "success" ? (
-            <CheckCircle2 size={17} className="shrink-0 text-emerald-600" />
+            <CheckCircle2 size={17} />
           ) : (
-            <AlertCircle size={17} className="shrink-0" />
+            <AlertCircle size={17} />
           )}
           <span>{popup.message}</span>
         </div>

@@ -261,23 +261,6 @@ export default function ExpenseModal({
                   />
                 </div>
               </div>
-
-              <div>
-                <label className={labelClass}>Attachment</label>
-                <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-800 transition hover:bg-emerald-50">
-                  <Paperclip size={14} className="shrink-0 text-emerald-600" />
-                  <span className="shrink-0 font-semibold">Choose File</span>
-                  <input
-                    type="file"
-                    disabled={loading}
-                    onChange={(e) => setAttachment(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                  <span className="truncate text-[11px] text-slate-500">
-                    {fileName}
-                  </span>
-                </label>
-              </div>
             </div>
           </form>
         </div>

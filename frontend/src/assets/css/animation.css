@@ -1,0 +1,31 @@
+@layer components {
+  .pharma-action-card {
+    position: relative;
+    overflow: hidden;
+    text-decoration: none !important;
+    transform: translateY(0);
+    transition:
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease !important;
+  }
+
+  .pharma-action-card:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12) !important;
+  }
+
+  .pharma-action-card:active {
+    transform: translateY(0) scale(0.97) !important;
+  }
+
+  .pharma-action-icon {
+    transform: scale(1);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  .pharma-action-card:hover .pharma-action-icon {
+    transform: scale(1.08) !important;
+  }
+}
