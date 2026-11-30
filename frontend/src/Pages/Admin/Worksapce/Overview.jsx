@@ -464,9 +464,9 @@ function StatCard({ title, value, subtitle, icon: Icon, accent, currency }) {
             <span className="shrink-0 text-[11px] font-medium text-slate-400">
               {currency}
             </span>
-            <h3 className="truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            <h4 className=" text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
               {value}
-            </h3>
+            </h4>
           </div>
           <p className="mt-2 text-[10px] font-medium text-slate-400 sm:text-xs">
             {subtitle}
@@ -886,9 +886,9 @@ export default function Overview() {
                 <CircleDollarSign size={18} />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900">
+                <h4 className="text-sm font-extrabold text-slate-900">
                   Financial Distribution
-                </h3>
+                </h4>
                 <p className="mt-0.5 text-[10px] text-slate-400">
                   Period-wise transaction comparison
                 </p>
