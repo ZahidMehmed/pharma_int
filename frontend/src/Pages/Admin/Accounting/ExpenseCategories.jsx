@@ -226,16 +226,13 @@ export default function Categories() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                  Categories
+                  Expense Categories
                 </h1>
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                   {totalRecords} Total
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Manage medicine categories, active salts, and therapeutic
-                classes
-              </p>
+              <p className="mt-0.5 text-xs text-slate-500">Exepnses </p>
             </div>
           </div>
 
@@ -336,10 +333,6 @@ export default function Categories() {
                 <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                   <tr>
                     <th className="whitespace-nowrap px-5 py-3.5">Name</th>
-                    <th className="whitespace-nowrap px-5 py-3.5">Formula</th>
-                    <th className="whitespace-nowrap px-5 py-3.5">
-                      Therapeutic Class
-                    </th>
                     <th className="whitespace-nowrap px-5 py-3.5">
                       Description
                     </th>
@@ -376,20 +369,6 @@ export default function Categories() {
                         >
                           <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">
                             {cat.name}
-                          </td>
-
-                          <td className="max-w-[200px] truncate whitespace-nowrap px-5 py-3.5 font-medium text-emerald-800">
-                            {cat.formula || "-"}
-                          </td>
-
-                          <td className="whitespace-nowrap px-5 py-3.5">
-                            {cat.therapeuticClass ? (
-                              <span className="inline-block rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-0.5 text-[10px] font-semibold text-green-800">
-                                {cat.therapeuticClass}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
                           </td>
 
                           <td className="max-w-xs truncate whitespace-nowrap px-5 py-3.5 text-slate-500">

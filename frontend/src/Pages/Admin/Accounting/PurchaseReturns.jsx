@@ -34,6 +34,7 @@ export default function PurchaseReturns() {
     currentInvoice,
     detailsLoading,
   } = useSelector((state) => state.purchaseInvoice);
+  console.log("return", returns);
   const settingsB = useSelector(
     (state) => state.businessSettings?.settings || {},
   );
@@ -315,7 +316,8 @@ export default function PurchaseReturns() {
                                 size={14}
                                 className="text-emerald-600/80"
                               />
-                              {item.supplier?.name || "-"}
+                              {`${item.supplier.distributor_name} (${item.supplier.company_name} ) ` ||
+                                `_`}
                             </div>
                           </td>
                           <td className="whitespace-nowrap px-5 py-3.5 text-right font-semibold text-slate-900">

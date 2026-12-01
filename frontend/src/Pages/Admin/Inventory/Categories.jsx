@@ -460,14 +460,14 @@ export default function Categories() {
         }}
         onSubmit={handleSave}
         initialData={modal === "edit" ? selected : null}
-        title={modal === "edit" ? "Update category" : "Add category"}
+        title={modal === "edit" ? "Update Formula" : "Add Formula"}
         description="Fill in the details to save a new medicine category."
         submitText={
           actionLoading
             ? "Saving..."
             : modal === "edit"
               ? "Save Changes"
-              : "Save category"
+              : "Save "
         }
       />
 

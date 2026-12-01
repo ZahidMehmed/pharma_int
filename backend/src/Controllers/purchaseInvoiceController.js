@@ -811,7 +811,10 @@ const getAllPurchaseReturns = async (req, res) => {
 
     const [invoices, totalCount] = await Promise.all([
       PurchaseInvoice.find(query)
-        .populate("supplier", "name phone email address")
+        .populate(
+          "supplier",
+          "name phone email  company_name distributor_name branch_number",
+        )
         .populate("returnList.returnedItems.product", "name sku")
         .select("_id invoiceNumber supplier returnList createdAt")
         .sort(sortOptions)
