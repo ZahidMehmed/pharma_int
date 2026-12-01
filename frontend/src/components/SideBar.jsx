@@ -29,61 +29,135 @@ import {
   ChevronDown,
   Sparkles,
 } from "lucide-react";
-
+import { hasPermission } from "../utils/hasPermission";
+import { useSelector } from "react-redux";
 const menuGroups = [
   {
     title: "Workspace",
     badge: "Core",
     items: [
-      { icon: LayoutDashboard, label: "Overview", path: "/" },
-      { icon: FileText, label: "Sales & invoices", path: "/sales-invoices" },
-      { icon: ShoppingBag, label: "Purchases", path: "/purchases" },
-      { icon: Truck, label: "Distributors", path: "/distributors" },
+      {
+        icon: LayoutDashboard,
+        label: "Overview",
+        path: "/",
+        module: "dashboard",
+      },
+      {
+        icon: FileText,
+        label: "Sales & invoices",
+        path: "/sales-invoices",
+        module: "sales",
+      },
+      {
+        icon: ShoppingBag,
+        label: "Purchases",
+        path: "/purchases",
+        module: "purchases",
+      },
+      {
+        icon: Truck,
+        label: "Distributors",
+        path: "/distributors",
+        module: "suppliers",
+      },
     ],
   },
   {
     title: "Inventory",
     badge: "Pharma",
     items: [
-      { icon: Pill, label: "Medicines", path: "/products" },
+      { icon: Pill, label: "Medicines", path: "/products", module: "products" },
       {
         icon: Stethoscope,
         label: "Formula and theorpatic",
         path: "/formula",
+        module: "products",
       },
-      { icon: Award, label: "Company / Manufacturer", path: "/company" },
-      { icon: Boxes, label: "Units", path: "/units" },
-      { icon: LayersPlus, label: "Stock Overview", path: "/stocks" },
+      {
+        icon: Award,
+        label: "Company / Manufacturer",
+        path: "/company",
+        module: "brands",
+      },
+      { icon: Boxes, label: "Units", path: "/units", module: "units" },
+      {
+        icon: LayersPlus,
+        label: "Stock Overview",
+        path: "/stocks",
+        module: "inventory",
+      },
     ],
   },
   {
     title: "Accounting",
     badge: "Ledger",
     items: [
-      { icon: CornerDownLeft, label: "Sales Return", path: "/sale-return" },
+      {
+        icon: CornerDownLeft,
+        label: "Sales Return",
+        path: "/sale-return",
+        module: "salesReturns",
+      },
       {
         icon: CornerDownLeft,
         label: "Purchase Return",
         path: "/purchase-return",
+        module: "purchaseReturns",
       },
-      { icon: CircleDollarSign, label: "Expense", path: "/expense" },
+      {
+        icon: CircleDollarSign,
+        label: "Expense",
+        path: "/expense",
+        module: "expenses",
+      },
       {
         icon: HandCoins,
         label: "Expense Categories",
         path: "/exense-categories",
+        module: "expenseCategories",
       },
-      { icon: CreditCard, label: "Payments", path: "/payments" },
-      { icon: ChartNoAxesColumn, label: "Reports", path: "/reports" },
+      {
+        icon: CreditCard,
+        label: "Payments",
+        path: "/payments",
+        module: "payments",
+      },
+      {
+        icon: ChartNoAxesColumn,
+        label: "Reports",
+        path: "/reports",
+        module: "reports",
+      },
     ],
   },
   {
     title: "Administration",
     badge: "System",
     items: [
-      { icon: Group, label: "Team & Permissions", path: "/team-permissions" },
-      { icon: RollerCoaster, label: "Roles", path: "/team-roles" },
-      { icon: Settings, label: "Settings", path: "/setting" },
-      { icon: Logs, label: "Activity Log", path: "/activity-log" },
+      {
+        icon: Group,
+        label: "Team & Permissions",
+        path: "/team-permissions",
+        module: "users",
+      },
+      {
+        icon: RollerCoaster,
+        label: "Roles",
+        path: "/team-roles",
+        module: "roles",
+      },
+      {
+        icon: Settings,
+        label: "Settings",
+        path: "/setting",
+        module: "settings",
+      },
+      {
+        icon: Logs,
+        label: "Activity Log",
+        path: "/activity-log",
+        module: "activityLogs",
+      },
     ],
   },
 ];
@@ -100,7 +174,7 @@ export default function Sidebar({
 }) {
   const [navSearch, setNavSearch] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState({});
-
+  const { permissions = [] } = useSelector((state) => state.auth);
   const closeSidebar = () => {
     if (window.innerWidth < 1024) onClose();
   };
@@ -113,15 +187,19 @@ export default function Sidebar({
   };
 
   const normalizedQuery = navSearch.trim().toLowerCase();
-
   const filteredGroups = menuGroups
     .map((group) => {
-      if (!normalizedQuery) return group;
-      const matchedItems = group.items.filter(
+      const permittedItems = group.items.filter((item) =>
+        hasPermission(permissions, item.module, "view"),
+      );
+
+      const matchedItems = permittedItems.filter(
         (item) =>
+          !normalizedQuery ||
           item.label.toLowerCase().includes(normalizedQuery) ||
           group.title.toLowerCase().includes(normalizedQuery),
       );
+
       return { ...group, items: matchedItems };
     })
     .filter((group) => group.items.length > 0);

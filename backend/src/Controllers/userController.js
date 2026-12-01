@@ -530,12 +530,71 @@ const login = async (req, res) => {
     });
   }
 };
+const getMyPermissions = async (req, res) => {
+  try {
+    const user = await TeamMember.findById(req.userId)
+      .select(
+        "isActive assignedRoles individualPermissions permissionsCustomized",
+      )
+      .populate({
+        path: "assignedRoles",
+        match: { isActive: true },
+        select: "permissions isActive",
+      });
 
+    if (!user || !user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "User is inactive or not found.",
+      });
+    }
+
+    const rolePermissions = (user.assignedRoles || [])
+      .filter((role) => role && role.isActive)
+      .flatMap((role) => role.permissions || []);
+
+    const allPermissions = user.permissionsCustomized
+      ? user.individualPermissions || []
+      : [
+          ...new Set([
+            ...rolePermissions,
+            ...(user.individualPermissions || []),
+          ]),
+        ];
+
+    const permissionMap = {};
+
+    allPermissions.forEach((permission) => {
+      const [module, action] = permission.split(".");
+      if (!module || !action) return;
+
+      if (!permissionMap[module]) permissionMap[module] = [];
+      if (!permissionMap[module].includes(action)) {
+        permissionMap[module].push(action);
+      }
+    });
+
+    const permissions = Object.entries(permissionMap).map(
+      ([module, actions]) => ({ module, actions }),
+    );
+
+    return res.status(200).json({
+      success: true,
+      permissions,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
 module.exports = {
   createTeamMember,
   getAllTeamMembers,
   getTeamMemberById,
   updateTeamMember,
   deleteTeamMember,
+  getMyPermissions,
   login,
 };

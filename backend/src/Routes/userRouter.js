@@ -8,6 +8,7 @@ const {
   getTeamMemberById,
   updateTeamMember,
   deleteTeamMember,
+  getMyPermissions,
   login,
 } = require("../Controllers/userController");
 
@@ -30,7 +31,7 @@ userRouter.get(
   dateFilter("createdAt"),
   getAllTeamMembers,
 );
-
+userRouter.get("/my-permissions", protect, getMyPermissions);
 userRouter.get(
   "/:id",
   protect,
