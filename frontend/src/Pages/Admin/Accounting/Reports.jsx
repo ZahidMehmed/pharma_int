@@ -540,7 +540,10 @@ export default function BusinessReports() {
       },
     ],
     supplier: [
-      { label: "Supplier", render: (item) => item.supplier?.name || "-" },
+      {
+        label: "Distributors",
+        render: (item) => item.supplier?.company_name || "-",
+      },
       { label: "Total invoices", render: (item) => item.totalInvoices || 0 },
       {
         label: "Total purchase",
@@ -616,7 +619,7 @@ export default function BusinessReports() {
       },
     ],
     supplierPayables: [
-      { label: "Supplier Name", render: (item) => item.partyName || "-" },
+      { label: "Distributor Name", render: (item) => item.company_name || "-" },
       { label: "Contact Number", render: (item) => item.phone || "-" },
       {
         label: "Total Closing Payables",
@@ -649,7 +652,11 @@ export default function BusinessReports() {
         label: "Date",
         render: (item) => formatDate(item.paymentDate || item.date),
       },
-      { label: "Supplier Name", render: (item) => item.partyName || "-" },
+      {
+        label: "Distributor Name",
+        render: (item) =>
+          `${item.distributor_name || ""} ${item.company_name ? `(${item.company_name})` : ""}`,
+      },
       {
         label: "Amount",
         render: (item) => `${currency} ${formatAmount(item.amount)}`,

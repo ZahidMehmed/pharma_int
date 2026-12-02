@@ -657,7 +657,7 @@ const getPurchaseReports = async (req, res) => {
             _id: 0,
             supplier: {
               _id: "$supplier._id",
-              name: "$supplier.name",
+              company_name: "$supplier.company_name",
             },
             totalInvoices: 1,
             totalPurchases: 1,
@@ -1281,9 +1281,7 @@ const getPaymentReports = async (req, res) => {
     const { view = "all", partyType = "all", search = "" } = req.query;
     const { page, limit } = req.pagination;
 
-    const query = {
-      ...req.dateQuery,
-    };
+    const query = { ...req.dateQuery };
 
     const allowedViews = [
       "all",
@@ -1294,17 +1292,15 @@ const getPaymentReports = async (req, res) => {
     ];
 
     if (!allowedViews.includes(view)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid transaction view",
-      });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid transaction view" });
     }
 
     if (!["all", "customer", "supplier"].includes(partyType)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid party type",
-      });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid party type" });
     }
 
     let selectedPartyType = partyType;
@@ -1365,6 +1361,20 @@ const getPaymentReports = async (req, res) => {
       0,
     );
 
+    const supplierIds = allRecords
+      .filter((record) => record.supplier?.partyId)
+      .map((record) => record.supplier.partyId);
+
+    const suppliers = await Supplier.find({
+      _id: { $in: supplierIds },
+    })
+      .select("phone company_name distributor_name")
+      .lean();
+
+    const supplierMap = new Map(
+      suppliers.map((supplier) => [supplier._id.toString(), supplier]),
+    );
+
     const records = allRecords.filter((record) => {
       if (selectedPartyType === "all") return true;
       return record.partyType === selectedPartyType;
@@ -1390,7 +1400,7 @@ const getPaymentReports = async (req, res) => {
       const parties = await PartyModel.find({
         _id: { $in: partyIds },
       })
-        .select("phone")
+        .select("phone company_name distributor_name")
         .lean();
 
       const phoneMap = new Map(
@@ -1408,10 +1418,14 @@ const getPaymentReports = async (req, res) => {
 
         if (uniqueParties.has(id)) return;
 
+        const supplier = !isCustomer ? supplierMap.get(id) : null;
+
         uniqueParties.set(id, {
           partyId: party.partyId,
           partyName: party.partyName,
           phone: phoneMap.get(id) || "",
+          company_name: supplier?.company_name || "",
+          distributor_name: supplier?.distributor_name || "",
           ...(isCustomer
             ? {
                 closingReceivable: Number(party.closingReceivable) || 0,
@@ -1429,6 +1443,11 @@ const getPaymentReports = async (req, res) => {
           record.partyType === "customer" ? record.customer : record.supplier;
 
         if (!party) return;
+
+        const supplier =
+          record.partyType === "supplier"
+            ? supplierMap.get(party.partyId?.toString())
+            : null;
 
         const partyTransactions = (party.transactions || [])
           .filter((transaction) => {
@@ -1449,19 +1468,11 @@ const getPaymentReports = async (req, res) => {
 
             if (Number.isNaN(transactionDate.getTime())) return false;
 
-            if (
-              dateFilter.$gte &&
-              transactionDate < new Date(dateFilter.$gte)
-            ) {
+            if (dateFilter.$gte && transactionDate < new Date(dateFilter.$gte))
               return false;
-            }
 
-            if (
-              dateFilter.$lte &&
-              transactionDate > new Date(dateFilter.$lte)
-            ) {
+            if (dateFilter.$lte && transactionDate > new Date(dateFilter.$lte))
               return false;
-            }
 
             return true;
           })
@@ -1471,6 +1482,8 @@ const getPaymentReports = async (req, res) => {
             partyType: record.partyType,
             partyId: party.partyId,
             partyName: party.partyName,
+            company_name: supplier?.company_name || "",
+            distributor_name: supplier?.distributor_name || "",
             ...(record.partyType === "customer"
               ? { receive: transaction.amount }
               : { paidOut: transaction.amount }),
@@ -1490,6 +1503,8 @@ const getPaymentReports = async (req, res) => {
       data = data.filter(
         (item) =>
           searchRegex.test(item.partyName || "") ||
+          searchRegex.test(item.company_name || "") ||
+          searchRegex.test(item.distributor_name || "") ||
           searchRegex.test(item.phone || "") ||
           searchRegex.test(item.ref || "") ||
           searchRegex.test(item.notes || "") ||
@@ -1507,9 +1522,7 @@ const getPaymentReports = async (req, res) => {
     }
 
     const totalHistory = data.length;
-
     const totalPages = limit === "all" ? 1 : Math.ceil(totalHistory / limit);
-
     const startIndex = (page - 1) * (limit === "all" ? totalHistory : limit);
 
     const paginatedData =

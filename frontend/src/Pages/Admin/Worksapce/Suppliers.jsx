@@ -219,7 +219,7 @@ export default function Suppliers() {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
           >
             <Plus size={15} />
-            Add supplier
+            Add Distributors
           </button>
         </div>
 
@@ -456,10 +456,10 @@ export default function Suppliers() {
         onClose={() => !actionLoading && setIsAddModalOpen(false)}
         onSubmit={handleAddSupplier}
         initialData={null}
-        title="Add Supplier"
-        description="Fill in the details to register a new supplier."
-        submitText="Add Supplier"
-        entityName="Supplier"
+        title="Add Distributor"
+        description="Fill in the details to register a new distributor."
+        submitText="Add Distributor"
+        entityName="Distributor"
       />
 
       <CustomerFormModal
@@ -471,10 +471,10 @@ export default function Suppliers() {
         }}
         onSubmit={handleUpdateSupplier}
         initialData={supplierToEdit}
-        title="Update Supplier"
-        description="Update existing supplier record details."
+        title="Update "
+        description="Update existing distributors record details."
         submitText="Save Changes"
-        entityName="Supplier"
+        entityName="Distributor"
       />
 
       <LedgerModal
@@ -484,7 +484,7 @@ export default function Suppliers() {
           setSelectedLedgerParty(null);
         }}
         party={selectedLedgerParty}
-        partyType="supplier"
+        partyType="Distributor"
         ledger={ledger}
         loading={ledgerLoading}
         error={ledgerError}
@@ -498,7 +498,7 @@ export default function Suppliers() {
           setIsEditModalOpen(true);
         }}
         onViewLedger={handleOpenLedger}
-        entityName="Supplier"
+        entityName="Distributor"
       />
 
       <DeleteModal
@@ -509,9 +509,9 @@ export default function Suppliers() {
           setSupplierToDelete(null);
         }}
         onConfirm={handleConfirmDelete}
-        title="Delete Supplier"
+        title="Delete Distributor"
         itemName={supplierToDelete?.distributor_name || supplierToDelete?.name}
-        description="Are you sure you want to delete this supplier record? All associated data will be permanently removed."
+        description="Are you sure you want to delete this Distributor record? All associated data will be permanently removed."
       />
     </div>
   );

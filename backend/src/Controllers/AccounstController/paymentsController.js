@@ -1,5 +1,5 @@
 const TransactionRecords = require("../../ScheemaModals/Accounts/paymentModal"); // Apne model ka path yahan adjust karein
-
+const mongoose = require("mongoose");
 const getCustomerLedger = async (req, res) => {
   try {
     const { partyId } = req.params; // Route parameter se customer ki ID milegi
@@ -231,11 +231,32 @@ const getAllTransactions = async (req, res) => {
 
     let transactions = [];
 
+    const Supplier = mongoose.model("Supllier");
+
+    const supplierIds = records
+      .filter((record) => record.partyType === "supplier" && record.supplier)
+      .map((record) => record.supplier.partyId);
+
+    const suppliers = await Supplier.find({
+      _id: { $in: supplierIds },
+    })
+      .select("name company_name distributor_name")
+      .lean();
+
+    const supplierMap = new Map(
+      suppliers.map((supplier) => [supplier._id.toString(), supplier]),
+    );
+
     records.forEach((record) => {
       const party =
         record.partyType === "customer" ? record.customer : record.supplier;
 
       if (!party) return;
+
+      const supplier =
+        record.partyType === "supplier"
+          ? supplierMap.get(party.partyId?.toString())
+          : null;
 
       const partyTransactions = (party.transactions || []).map(
         (transaction) => ({
@@ -243,6 +264,9 @@ const getAllTransactions = async (req, res) => {
           partyType: record.partyType,
           partyId: party.partyId,
           partyName: party.partyName,
+          company_name: supplier?.company_name || party.company_name || "",
+          distributor_name:
+            supplier?.distributor_name || party.distributor_name || "",
         }),
       );
 
@@ -259,6 +283,8 @@ const getAllTransactions = async (req, res) => {
       transactions = transactions.filter(
         (transaction) =>
           searchRegex.test(transaction.partyName || "") ||
+          searchRegex.test(transaction.company_name || "") ||
+          searchRegex.test(transaction.distributor_name || "") ||
           searchRegex.test(transaction.ref || "") ||
           searchRegex.test(transaction.notes || "") ||
           searchRegex.test(transaction.transactionType || ""),
@@ -275,13 +301,11 @@ const getAllTransactions = async (req, res) => {
 
         if (Number.isNaN(transactionDate.getTime())) return false;
 
-        if (dateFilter.$gte && transactionDate < new Date(dateFilter.$gte)) {
+        if (dateFilter.$gte && transactionDate < new Date(dateFilter.$gte))
           return false;
-        }
 
-        if (dateFilter.$lte && transactionDate > new Date(dateFilter.$lte)) {
+        if (dateFilter.$lte && transactionDate > new Date(dateFilter.$lte))
           return false;
-        }
 
         return true;
       });
@@ -295,14 +319,9 @@ const getAllTransactions = async (req, res) => {
     const totalPages = Math.ceil(total / limit);
     const startIndex = (page - 1) * limit;
 
-    const paginatedTransactions = transactions.slice(
-      startIndex,
-      startIndex + limit,
-    );
-
     return res.status(200).json({
       success: true,
-      data: paginatedTransactions,
+      data: transactions.slice(startIndex, startIndex + limit),
       pagination: {
         total,
         page,

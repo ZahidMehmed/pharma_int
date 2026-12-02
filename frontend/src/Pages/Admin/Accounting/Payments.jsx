@@ -19,6 +19,7 @@ export default function Payments() {
     pagination = {},
     loading,
   } = useSelector((state) => state.payments || {});
+  console.log("______________t", transactions);
   const { settings } = useSelector((state) => state.businessSettings || {});
   const preferences = settings?.systemPreferences || {};
   const itemsPerPage = Number(preferences.paginationLimit) || 10;
@@ -221,10 +222,12 @@ export default function Payments() {
                                 {formatDate(item.paymentDate || item.createdAt)}
                               </td>
                               <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">
-                                {item.partyName}
+                                {item.company_name}
                               </td>
                               <td className="whitespace-nowrap px-5 py-3.5 capitalize text-slate-600">
-                                {item.partyType}
+                                {item.partyType === "supplier"
+                                  ? "distributors"
+                                  : ""}
                               </td>
                               <td className="whitespace-nowrap px-5 py-3.5">
                                 <span

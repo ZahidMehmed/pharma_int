@@ -74,15 +74,22 @@ const getAllActivityLogs = async (req, res) => {
     const query = { ...(req.dateQuery || {}) };
 
     if (typeof search === "string" && search.trim()) {
-      const searchRegex = new RegExp(escapeRegex(search.trim()), "i");
+      const searchValue = search.trim();
+      const searchRegex = new RegExp(escapeRegex(searchValue), "i");
+
       query.$or = [
         { userName: searchRegex },
         { action: searchRegex },
         { module: searchRegex },
-        { recordId: searchRegex },
         { ipAddress: searchRegex },
         { description: searchRegex },
       ];
+
+      if (mongoose.isValidObjectId(searchValue)) {
+        query.$or.push({
+          recordId: new mongoose.Types.ObjectId(searchValue),
+        });
+      }
     }
 
     const [logs, total] = await Promise.all([
