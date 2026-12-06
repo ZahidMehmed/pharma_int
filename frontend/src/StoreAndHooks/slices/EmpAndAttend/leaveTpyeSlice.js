@@ -67,16 +67,9 @@ export const deleteLeaveType = createAsyncThunk(
   "leaveType/deleteLeaveType",
   async (id, { rejectWithValue }) => {
     try {
-      console.log("Deleting Leave Type ID:", id);
-
       const response = await api.delete(`/leave-types/${id}`);
-
-      console.log("Delete API Response:", response.data);
-
       return { ...response.data, id };
     } catch (error) {
-      console.log("Delete API Error:", error.response?.data || error.message);
-
       return rejectWithValue({
         success: false,
         message:

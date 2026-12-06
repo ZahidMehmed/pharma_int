@@ -184,9 +184,7 @@ export default function RolesPermissions() {
 
       await dispatch(getAllRoles()).unwrap();
       handleNewRole();
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) {}
   };
 
   const handleDeleteRole = async (role) => {
@@ -202,9 +200,7 @@ export default function RolesPermissions() {
       }
 
       await dispatch(getAllRoles()).unwrap();
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) {}
   };
 
   const inputClass =

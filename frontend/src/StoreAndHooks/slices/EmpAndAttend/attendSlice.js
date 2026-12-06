@@ -20,7 +20,7 @@ export const getAttendances = createAsyncThunk(
   async (params = {}, { rejectWithValue }) => {
     try {
       const response = await api.get("/attendances/list", { params });
-      console.log("_______", response);
+
       return response.data;
     } catch (error) {
       return handleError(error, rejectWithValue);

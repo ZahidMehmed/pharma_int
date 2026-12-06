@@ -80,9 +80,7 @@ export default function LeaveStatusModal({
         rejectionReason: status === "rejected" ? reason.trim() : "",
         cancellationReason: status === "cancelled" ? reason.trim() : "",
       });
-    } catch (error) {
-      console.error("MODAL SUBMIT ERROR:", error);
-    }
+    } catch (error) {}
   };
 
   const currentStatusBadge =

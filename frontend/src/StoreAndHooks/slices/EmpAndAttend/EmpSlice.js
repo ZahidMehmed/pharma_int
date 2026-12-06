@@ -32,7 +32,7 @@ export const getEmployees = createAsyncThunk(
   async (params = {}, { rejectWithValue }) => {
     try {
       const { data } = await api.get("employees/list", { params });
-      console.log("________", data);
+
       return data;
     } catch (error) {
       return handleError(error, rejectWithValue);
