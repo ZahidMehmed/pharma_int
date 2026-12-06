@@ -17,29 +17,54 @@ import {
 } from "lucide-react";
 import { MODULES } from "../Administration/Module";
 
-const actionsList = ["view", "add", "edit", "delete"];
+const actionsList = [...new Set(MODULES.flatMap((module) => module.actions))];
 
 const formatPermissions = (list = []) => {
   const result = {};
 
-  list.forEach((permission) => {
-    if (typeof permission !== "string") return;
+  if (!Array.isArray(list)) return result;
 
-    const [module, action] = permission.split(".");
-    if (!module || !action) return;
+  list.forEach((permission) => {
+    let module;
+    let actions = [];
+
+    if (typeof permission === "string") {
+      const [moduleName, action] = permission.split(".");
+
+      module = moduleName;
+      actions = [action];
+    } else if (permission && typeof permission === "object") {
+      module = permission.module;
+
+      if (Array.isArray(permission.actions)) {
+        actions = permission.actions;
+      } else if (typeof permission.action === "string") {
+        actions = [permission.action];
+      }
+    }
+
+    if (!module || !actions.length) return;
+
+    const moduleConfig = MODULES.find((item) => item.name === module);
+    if (!moduleConfig) return;
 
     if (!result[module]) result[module] = {};
-    result[module][action] = true;
+
+    actions.forEach((action) => {
+      if (moduleConfig.actions.includes(action)) {
+        result[module][action] = true;
+      }
+    });
   });
 
   return result;
 };
 
 const getPermissionList = (permissions = {}) =>
-  Object.entries(permissions).flatMap(([module, actions]) =>
-    actionsList
-      .filter((action) => actions?.[action])
-      .map((action) => `${module}.${action}`),
+  MODULES.flatMap((module) =>
+    module.actions
+      .filter((action) => permissions[module.name]?.[action])
+      .map((action) => `${module.name}.${action}`),
   );
 
 export default function TeamMemberModal({
@@ -98,15 +123,22 @@ export default function TeamMemberModal({
 
   useEffect(() => {
     if (!error || !isOpen) return;
-    setPopup({ type: "error", message: error });
+
+    setPopup({
+      type: "error",
+      message: error,
+    });
   }, [error, isOpen]);
 
   useEffect(() => {
     if (!popup) return;
 
     const timer = setTimeout(() => {
-      if (popup.type === "success") onClose();
-      else setPopup(null);
+      if (popup.type === "success") {
+        onClose();
+      } else {
+        setPopup(null);
+      }
     }, 3000);
 
     return () => clearTimeout(timer);
@@ -128,6 +160,7 @@ export default function TeamMemberModal({
     }
 
     const role = roles.find((item) => String(item._id) === id);
+
     setSelectedRoles([id]);
     setPermissions(formatPermissions(role?.permissions || []));
   };
@@ -143,7 +176,12 @@ export default function TeamMemberModal({
         nextModule[action] = true;
       }
 
-      next[moduleName] = nextModule;
+      if (Object.keys(nextModule).length) {
+        next[moduleName] = nextModule;
+      } else {
+        delete next[moduleName];
+      }
+
       return next;
     });
   };
@@ -167,7 +205,12 @@ export default function TeamMemberModal({
         }
       });
 
-      next[module.name] = nextModule;
+      if (Object.keys(nextModule).length) {
+        next[module.name] = nextModule;
+      } else {
+        delete next[module.name];
+      }
+
       return next;
     });
   };
@@ -194,6 +237,22 @@ export default function TeamMemberModal({
     e.preventDefault();
     setPopup(null);
 
+    if (!name.trim() || !username.trim() || !email.trim()) {
+      setPopup({
+        type: "error",
+        message: "Please fill all required account details.",
+      });
+      return;
+    }
+
+    if (!memberData && password.trim().length < 8) {
+      setPopup({
+        type: "error",
+        message: "Password must be at least 8 characters.",
+      });
+      return;
+    }
+
     const individualPermissions = getPermissionList(permissions);
 
     const formData = {
@@ -206,8 +265,13 @@ export default function TeamMemberModal({
       permissionsCustomized: true,
     };
 
-    if (password.trim()) formData.password = password;
-    if (memberData?._id) formData._id = memberData._id;
+    if (password.trim()) {
+      formData.password = password.trim();
+    }
+
+    if (memberData?._id) {
+      formData._id = memberData._id;
+    }
 
     try {
       await onSave(formData);
@@ -233,7 +297,7 @@ export default function TeamMemberModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 px-4 py-6 backdrop-blur-sm">
-      <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl">
         <div className="shrink-0 bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-4 py-3 text-white">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -247,6 +311,7 @@ export default function TeamMemberModal({
                 </p>
               </div>
             </div>
+
             <button type="button" onClick={onClose}>
               <X size={17} />
             </button>
@@ -358,15 +423,20 @@ export default function TeamMemberModal({
                     Allow login and system access
                   </p>
                 </div>
+
                 <button
                   type="button"
                   role="switch"
                   aria-checked={accountActive}
                   onClick={() => setAccountActive((prev) => !prev)}
-                  className={`relative h-5 w-9 rounded-full ${accountActive ? "bg-green-600" : "bg-slate-300"}`}
+                  className={`relative h-5 w-9 rounded-full ${
+                    accountActive ? "bg-green-600" : "bg-slate-300"
+                  }`}
                 >
                   <span
-                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm ${accountActive ? "right-0.5" : "left-0.5"}`}
+                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm ${
+                      accountActive ? "right-0.5" : "left-0.5"
+                    }`}
                   />
                 </button>
               </div>
@@ -380,9 +450,10 @@ export default function TeamMemberModal({
                     Shared roles
                   </h3>
                   <p className="mt-0.5 text-[10px] text-slate-500">
-                    Select one role. Its permissions can be customized below.
+                    Select one role and customize its permissions below.
                   </p>
                 </div>
+
                 <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-800">
                   {selectedRoles.length ? "1 Selected" : "None"}
                 </span>
@@ -405,6 +476,7 @@ export default function TeamMemberModal({
                       <span className="truncate text-xs font-medium">
                         {role.name}
                       </span>
+
                       <input
                         type="checkbox"
                         checked={checked}
@@ -428,8 +500,12 @@ export default function TeamMemberModal({
                     {selectedRole.name} role selected
                   </p>
                   <p className="mt-0.5 text-[10px] text-slate-500">
-                    {selectedRole.permissions?.length || 0} role permissions
-                    loaded. You can add or remove any permission below.
+                    {
+                      getPermissionList(
+                        formatPermissions(selectedRole.permissions || []),
+                      ).length
+                    }{" "}
+                    role permissions loaded.
                   </p>
                 </div>
               )}
@@ -446,7 +522,7 @@ export default function TeamMemberModal({
                     </span>
                   </h3>
                   <p className="mt-0.5 text-[10px] text-slate-500">
-                    Customize the final permissions for this team member.
+                    Select permissions separately for every module.
                   </p>
                 </div>
 
@@ -459,6 +535,7 @@ export default function TeamMemberModal({
                     <CheckCheck size={12} />
                     Select all
                   </button>
+
                   <button
                     type="button"
                     onClick={handleClearAllPermissions}
@@ -475,10 +552,12 @@ export default function TeamMemberModal({
                     <tr>
                       <th className="px-4 py-2.5">Module</th>
                       <th className="px-3 py-2.5 text-center">All</th>
-                      <th className="px-3 py-2.5 text-center">View</th>
-                      <th className="px-3 py-2.5 text-center">Add</th>
-                      <th className="px-3 py-2.5 text-center">Edit</th>
-                      <th className="px-3 py-2.5 text-center">Delete</th>
+
+                      {actionsList.map((action) => (
+                        <th key={action} className="px-3 py-2.5 text-center">
+                          {action}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
 
@@ -563,7 +642,7 @@ export default function TeamMemberModal({
           <button
             type="submit"
             form="team-permissions-form"
-            disabled={loading || popup?.type === "success"}
+            disabled={loading}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 px-4 py-2 text-[11px] font-semibold text-white shadow-sm hover:from-green-700 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
@@ -571,6 +650,7 @@ export default function TeamMemberModal({
             ) : (
               <Save size={14} />
             )}
+
             {loading
               ? "Saving..."
               : memberData

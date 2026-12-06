@@ -511,6 +511,7 @@ const login = async (req, res) => {
           name: user.name,
           username: user.username,
           email: user.email,
+          employeeId: user.employeeId,
           isActive: user.isActive,
         },
         roles: activeRoles.map((role) => ({

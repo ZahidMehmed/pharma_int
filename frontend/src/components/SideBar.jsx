@@ -16,9 +16,10 @@ import {
   CreditCard,
   ChartNoAxesColumn,
   Group,
-  RollerCoaster,
+  UserRoundCheck,
   Settings,
   Logs,
+  CalendarClock,
   ShieldCheck,
   ArrowRight,
   Loader2,
@@ -28,6 +29,7 @@ import {
   Search,
   ChevronDown,
   Sparkles,
+  UserGroup,
 } from "lucide-react";
 import { hasPermission } from "../utils/hasPermission";
 import { useSelector } from "react-redux";
@@ -88,6 +90,7 @@ const menuGroups = [
       },
     ],
   },
+
   {
     title: "Accounting",
     badge: "Ledger",
@@ -130,6 +133,45 @@ const menuGroups = [
       },
     ],
   },
+
+  {
+    title: "Employee and Attendace",
+    badge: "attendance",
+    items: [
+      {
+        icon: UserGroup,
+        label: "Employees",
+        path: "/employees",
+        module: "employees",
+      },
+      {
+        icon: CalendarClock,
+        label: "Shift",
+        path: "/shift",
+        module: "shift",
+      },
+      {
+        icon: UserRoundCheck,
+        label: "Attendance",
+        path: "/attendance",
+        module: "attendance",
+      },
+
+      {
+        icon: UserRoundCheck,
+        label: "Leaves",
+        path: "/leaves",
+        module: "leaves",
+      },
+      {
+        icon: UserRoundCheck,
+        label: "Leave Type",
+        path: "/leave-type",
+        module: "attendance",
+      },
+    ],
+  },
+
   {
     title: "Administration",
     badge: "System",
@@ -141,7 +183,7 @@ const menuGroups = [
         module: "users",
       },
       {
-        icon: RollerCoaster,
+        icon: UserRoundCheck,
         label: "Roles",
         path: "/team-roles",
         module: "roles",
@@ -187,13 +229,10 @@ export default function Sidebar({
   };
 
   const normalizedQuery = navSearch.trim().toLowerCase();
+
   const filteredGroups = menuGroups
     .map((group) => {
-      const permittedItems = group.items.filter((item) =>
-        hasPermission(permissions, item.module, "view"),
-      );
-
-      const matchedItems = permittedItems.filter(
+      const matchedItems = group.items.filter(
         (item) =>
           !normalizedQuery ||
           item.label.toLowerCase().includes(normalizedQuery) ||
@@ -203,7 +242,6 @@ export default function Sidebar({
       return { ...group, items: matchedItems };
     })
     .filter((group) => group.items.length > 0);
-
   return (
     <>
       <aside
@@ -392,22 +430,6 @@ export default function Sidebar({
 
         {/* Profile & Sign Out Footer */}
         <div className="space-y-2 border-t border-emerald-500/15 bg-emerald-950/50 p-3">
-          {(profile?.name || profile?.email) && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/15 bg-emerald-900/30 px-2.5 py-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 text-xs font-bold text-white shadow-sm">
-                {profile?.name?.charAt(0)?.toUpperCase() || "U"}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">
-                  {profile?.name || "Team Member"}
-                </p>
-                <p className="truncate text-[10px] text-emerald-300/75">
-                  {profile?.email || "Active Session"}
-                </p>
-              </div>
-            </div>
-          )}
-
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}

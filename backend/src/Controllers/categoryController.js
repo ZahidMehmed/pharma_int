@@ -74,7 +74,9 @@ const getAllCategories = async (req, res) => {
   try {
     const { page, limit } = req.pagination;
 
-    const filter = { ...req.dateQuery };
+    const filter = {
+      ...(limit === "all" ? {} : req.dateQuery || {}),
+    };
     const status = String(req.query.status || "all").toLowerCase();
     const search = String(req.query.search || "").trim();
     const therapeuticClass = String(req.query.therapeuticClass || "").trim();

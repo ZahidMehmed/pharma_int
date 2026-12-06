@@ -34,6 +34,11 @@ const modelMap = {
   purchases: "PurchaseInvoice",
   purchaseinvoice: "PurchaseInvoice",
   purchaseinvoices: "PurchaseInvoice",
+  employee: "employee",
+  shift: "shift",
+  attendance: "attendance",
+  leaveType: "leavetype",
+  leave: "leave",
 };
 
 const actionMap = {

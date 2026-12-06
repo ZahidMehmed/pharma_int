@@ -16,6 +16,11 @@ import settingReducer from "./slices/settingSlice";
 import authReducer from "./AuthSlice";
 import activityReducer from "./slices/acitvitySlice";
 import reportReducer from "./slices/reportSlice";
+import employeeReducer from "./slices/EmpAndAttend/EmpSlice";
+import shiftReducer from "./slices/EmpAndAttend/shiftSlice";
+import attendanceReducer from "./slices/EmpAndAttend/attendSlice";
+import leaveTypeReducer from "./slices/EmpAndAttend/leaveTpyeSlice";
+import leaveReducer from "./slices/EmpAndAttend/leaveSlice";
 export const store = configureStore({
   reducer: {
     customers: customerReducer,
@@ -35,5 +40,10 @@ export const store = configureStore({
     auth: authReducer,
     activityLogs: activityReducer,
     reports: reportReducer,
+    employee: employeeReducer,
+    shift: shiftReducer,
+    attendance: attendanceReducer,
+    leaveType: leaveTypeReducer,
+    leave: leaveReducer,
   },
 });

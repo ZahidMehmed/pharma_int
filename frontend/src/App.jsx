@@ -27,7 +27,11 @@ import ActivityLog from "./Pages/Admin/Administration/ActivityLog";
 import ProtectedRoute from "./components/Protected";
 import NotFound from "./Pages/Auth/Page404";
 import SaltFormulas from "./Pages/Admin/Inventory/Categories";
-
+import Employees from "./Pages/Admin/EmployeAndAttendance/Employess";
+import ShiftManagement from "./Pages/Admin/EmployeAndAttendance/shifts";
+import AttendanceList from "./Pages/Admin/EmployeAndAttendance/Attendance";
+import LeaveTypeManagement from "./Pages/Admin/EmployeAndAttendance/LeaveType";
+import LeaveManagement from "./Pages/Admin/EmployeAndAttendance/Leave";
 function App() {
   return (
     <Provider store={store}>
@@ -56,6 +60,11 @@ function App() {
             <Route path="team-permissions" element={<TeamPermissions />} />
             <Route path="team-roles" element={<Roles />} />
             <Route path="setting" element={<Settings />} />
+            <Route path="employees" element={<Employees />} />
+            <Route path="attendance" element={<AttendanceList />} />
+            <Route path="shift" element={<ShiftManagement />} />
+            <Route path="leaves" element={<LeaveManagement />} />
+            <Route path="leave-type" element={<LeaveTypeManagement />} />
             <Route path="activity-log" element={<ActivityLog />} />
             <Route path="*" element={<NotFound />} />
           </Route>

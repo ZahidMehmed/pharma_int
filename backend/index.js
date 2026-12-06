@@ -11,11 +11,10 @@ app.use(
   cors({
     origin: ["http://localhost:5173", "https://pharmaint.vercel.app"],
     credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
-
 app.use(bodyParser.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -85,6 +84,21 @@ app.use("/settings", settingRouter);
 
 const { activityLogRouter } = require("./src/Routes/activityLogRouter");
 app.use("/activity-logs", activityLogRouter);
+
+///
+const { employeeRouter } = require("./src/Routes/employees/employeeRoutes");
+app.use("/employees", employeeRouter);
+
+const { shiftRouter } = require("./src/Routes/employees/shiftRouter");
+app.use("/shifts", shiftRouter);
+
+const { attendRouter } = require("./src/Routes/employees/attendRouter");
+app.use("/attendances", attendRouter);
+const { leaveTperouter } = require("./src/Routes/employees/leaveTypeRouter");
+app.use("/leave-types", leaveTperouter);
+
+const { leaveRouter } = require("./src/Routes/employees/leaveRouter");
+app.use("/leaves", leaveRouter);
 
 if (process.env.NODE_ENV !== "production") {
   app.listen(5000, () => console.log("Server running on port 5000"));

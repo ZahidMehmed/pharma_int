@@ -35,7 +35,10 @@ import {
   getPaymentReports,
 } from "../../../StoreAndHooks/slices/reportSlice";
 import "../../../assets/css/animation.css";
-import { getProducts } from "../../../StoreAndHooks/slices/productSlice";
+import {
+  getProducts,
+  getAllProducts,
+} from "../../../StoreAndHooks/slices/productSlice";
 import { getSupplierList } from "../../../StoreAndHooks/slices/supplierSlice";
 import { getCustomerList } from "../../../StoreAndHooks/slices/customerSlice";
 import { getAllSaleInvoices } from "../../../StoreAndHooks/slices/saleInvoiceSlice";
@@ -524,7 +527,6 @@ export default function Overview() {
   const [draftPeriod, setDraftPeriod] = useState("last-30-days");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
-  const [totalProducts, setTotalProducts] = useState(0);
   const [lowStock, setLowStock] = useState(0);
 
   const { suppliers = [] } = useSelector((state) => state.suppliers || {});
@@ -534,13 +536,17 @@ export default function Overview() {
   );
   const business = settings.businessDetails || {};
   const currency = business.currency || "PKR";
-
+  const { allProducts: products = [], allProductsLoading: loading = false } =
+    useSelector((state) => state.product || {});
+  const totalProducts = products.length;
   useEffect(() => {
-    dispatch(getProducts({}))
-      .unwrap()
-      .then((res) => setTotalProducts(res.data?.length || 0))
-      .catch(() => {});
-
+    dispatch(
+      getAllProducts({
+        limit: "all",
+      }),
+    );
+  }, [dispatch]);
+  useEffect(() => {
     dispatch(getProducts({ stockFilter: "low-stock" }))
       .unwrap()
       .then((res) => setLowStock(res.data?.length || 0))

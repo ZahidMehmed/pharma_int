@@ -17,6 +17,31 @@ export const MODULES = [
   },
   { name: "dashboard", label: "Dashboard", actions: ["view"] },
   {
+    name: "employee",
+    label: "Employees",
+    actions: ["view", "add", "edit", "status"],
+  },
+  {
+    name: "shift",
+    label: "Shifts",
+    actions: ["view", "add", "edit", "delete"],
+  },
+  {
+    name: "attendance",
+    label: "Attendance",
+    actions: ["view", "add", "edit"],
+  },
+  {
+    name: "leaveType",
+    label: "Leave types",
+    actions: ["view", "add", "edit", "delete"],
+  },
+  {
+    name: "leave",
+    label: "Leaves",
+    actions: ["view", "add", "edit", "delete", "status"],
+  },
+  {
     name: "expenseCategories",
     label: "Expense categories",
     actions: ["view", "add", "edit", "delete"],
@@ -28,17 +53,8 @@ export const MODULES = [
   },
   { name: "inventory", label: "Inventory", actions: ["view"] },
   { name: "payments", label: "Payments", actions: ["view", "add"] },
-
-  {
-    name: "customerLedger",
-    label: "Customer Ledger",
-    actions: ["view"],
-  },
-  {
-    name: "supplierLedger",
-    label: " Ledger",
-    actions: ["view"],
-  },
+  { name: "customerLedger", label: "Customer Ledger", actions: ["view"] },
+  { name: "supplierLedger", label: "Supplier Ledger", actions: ["view"] },
   {
     name: "products",
     label: "Products",

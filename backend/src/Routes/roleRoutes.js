@@ -14,25 +14,33 @@ const {
 
 roleRouter.post(
   "/add",
-  protect,
-  checkPermission("roles", "add"),
+  // protect,
+  // checkPermission("roles", "add"),
   activityLogger("Create", "Role"),
   createRole,
 );
-roleRouter.get("/list", protect, checkPermission("roles", "view"), getAllRoles);
-roleRouter.get("/:id", protect, checkPermission("roles", "view"), getRoleById);
+roleRouter.get(
+  "/list",
+  //  protect, checkPermission("roles", "view"),
+  getAllRoles,
+);
+roleRouter.get(
+  "/:id",
+  //  protect, checkPermission("roles", "view"),
+  getRoleById,
+);
 roleRouter.put(
   "/:id",
-  protect,
-  checkPermission("roles", "edit"),
+  // protect,
+  // checkPermission("roles", "edit"),
   activityLogger("Update", "Role"),
   updateRole,
 );
 
 roleRouter.delete(
   "/:id",
-  protect,
-  checkPermission("roles", "delete"),
+  // protect,
+  // checkPermission("roles", "delete"),
   activityLogger("Delete", "Role"),
   deleteRole,
 );

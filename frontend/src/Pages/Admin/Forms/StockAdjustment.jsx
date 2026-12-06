@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   X,
   SlidersHorizontal,
@@ -9,7 +10,9 @@ import {
   FileText,
   StickyNote,
   CheckCircle2,
+  Loader2,
 } from "lucide-react";
+import { getAllProducts } from "../../../StoreAndHooks/slices/productSlice";
 
 export default function StockAdjustmentModal({
   isOpen,
@@ -21,76 +24,107 @@ export default function StockAdjustmentModal({
   description = "Every adjustment is recorded in stock movement history.",
   submitText = "Post adjustment",
 }) {
+  const dispatch = useDispatch();
+
+  const { allProducts: products = [], allProductsLoading: loading = false } =
+    useSelector((state) => state.product || {});
+
   const [formData, setFormData] = useState({
     productId: "",
-    adjustmentType: "Increase", // "Increase" (+), "Decrease" (-)
+    adjustmentType: "Increase",
     quantity: "",
     reason: "",
     notes: "",
   });
 
   useEffect(() => {
-    if (initialData) {
-      setFormData({
-        productId: initialData.productId || "",
-        adjustmentType: initialData.adjustmentType || "Increase",
-        quantity: initialData.quantity || "",
-        reason: initialData.reason || "",
-        notes: initialData.notes || "",
-      });
-    } else {
-      setFormData({
-        productId: productsList[0]?.id || "",
-        adjustmentType: "Increase",
-        quantity: "",
-        reason: "",
-        notes: "",
-      });
+    if (isOpen) {
+      dispatch(
+        getAllProducts({
+          page: 1,
+          limit: "all",
+          sortBy: "createdAt",
+          sortOrder: "desc",
+        }),
+      );
     }
-  }, [initialData, isOpen, productsList]);
+  }, [dispatch, isOpen]);
 
-  if (!isOpen) return null;
+  const availableProducts = useMemo(() => {
+    const list = products.length ? products : productsList;
+    return list || [];
+  }, [products, productsList]);
 
-  const selectedProduct = productsList.find(
-    (p) => String(p.id) === String(formData.productId),
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setFormData({
+      productId:
+        initialData?.productId?._id ||
+        initialData?.productId?.id ||
+        initialData?.productId ||
+        availableProducts[0]?._id ||
+        availableProducts[0]?.id ||
+        "",
+      adjustmentType: initialData?.adjustmentType || "Increase",
+      quantity: initialData?.quantity || "",
+      reason: initialData?.reason || "",
+      notes: initialData?.notes || "",
+    });
+  }, [initialData, isOpen, availableProducts]);
+
+  const selectedProduct = availableProducts.find(
+    (product) =>
+      String(product._id || product.id) === String(formData.productId),
   );
-  const currentStock = Number(selectedProduct?.stock) || 0;
-  const qtyNum = Number(formData.quantity) || 0;
+
   const isIncrease = formData.adjustmentType === "Increase";
-  const projectedStock = selectedProduct
-    ? isIncrease
-      ? currentStock + qtyNum
-      : Math.max(0, currentStock - qtyNum)
-    : 0;
+  const qtyNum = Math.max(0, Number(formData.quantity) || 0);
+
+  const currentStock = Number(
+    selectedProduct?.openingStock ??
+      selectedProduct?.stock ??
+      selectedProduct?.quantity ??
+      0,
+  );
+
+  const projectedStock = isIncrease
+    ? currentStock + qtyNum
+    : currentStock - qtyNum;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (
-      !formData.productId ||
-      !formData.quantity ||
-      Number(formData.quantity) <= 0
-    )
-      return;
 
-    onSubmit(formData);
-    onClose();
+    if (!formData.productId || !formData.quantity || qtyNum <= 0) {
+      return;
+    }
+
+    if (!isIncrease && qtyNum > currentStock) {
+      return;
+    }
+
+    onSubmit({
+      ...formData,
+      quantity: qtyNum,
+    });
   };
 
   const inputClass =
     "w-full rounded-xl border border-emerald-200/80 bg-emerald-50/30 py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15";
 
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 px-4 py-6 backdrop-blur-sm">
       <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        {/* HEADER */}
         <div className="shrink-0 bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-4 py-3 text-white">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
-                <SlidersHorizontal size={16} className="text-white" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30">
+                <SlidersHorizontal size={16} />
               </div>
               <div className="min-w-0">
-                <h2 className="truncate text-sm font-bold tracking-tight text-white">
+                <h2 className="truncate text-sm font-bold tracking-tight">
                   {title}
                 </h2>
                 <p className="mt-0.5 truncate text-[10px] text-emerald-100">
@@ -109,7 +143,6 @@ export default function StockAdjustmentModal({
           </div>
         </div>
 
-        {/* BODY FORM */}
         <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
           <form
             id="stock-adjust-form"
@@ -127,10 +160,9 @@ export default function StockAdjustmentModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="sm:col-span-1">
+                <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                    Product & current quantity{" "}
-                    <span className="text-rose-500">*</span>
+                    Product <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <Package
@@ -141,23 +173,38 @@ export default function StockAdjustmentModal({
                       required
                       value={formData.productId}
                       onChange={(e) =>
-                        setFormData({ ...formData, productId: e.target.value })
+                        setFormData((prev) => ({
+                          ...prev,
+                          productId: e.target.value,
+                        }))
                       }
                       className={`${inputClass} truncate pr-7 font-medium`}
                     >
-                      <option value="" disabled>
-                        Select product...
-                      </option>
-                      {productsList.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} &middot; {p.stock} in stock
-                        </option>
-                      ))}
+                      <option value="">Select product...</option>
+                      {availableProducts.map((product) => {
+                        const id = product._id || product.id;
+                        const stock =
+                          product.openingStock ??
+                          product.stock ??
+                          product.quantity ??
+                          0;
+
+                        return (
+                          <option key={id} value={id}>
+                            {product.name} · {stock} in stock
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
+                  {loading && (
+                    <p className="mt-1 flex items-center gap-1 text-[10px] text-emerald-600">
+                      <Loader2 size={11} className="animate-spin" />
+                      Loading products...
+                    </p>
+                  )}
                 </div>
 
-                {/* ADJUSTMENT TYPE */}
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                     Adjustment type
@@ -177,10 +224,10 @@ export default function StockAdjustmentModal({
                     <select
                       value={formData.adjustmentType}
                       onChange={(e) =>
-                        setFormData({
-                          ...formData,
+                        setFormData((prev) => ({
+                          ...prev,
                           adjustmentType: e.target.value,
-                        })
+                        }))
                       }
                       className={`${inputClass} font-medium`}
                     >
@@ -190,7 +237,6 @@ export default function StockAdjustmentModal({
                   </div>
                 </div>
 
-                {/* QUANTITY */}
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                     Quantity <span className="text-rose-500">*</span>
@@ -203,20 +249,28 @@ export default function StockAdjustmentModal({
                     <input
                       type="number"
                       min="1"
+                      step="1"
                       required
                       placeholder="Enter quantity..."
                       value={formData.quantity}
                       onChange={(e) =>
-                        setFormData({ ...formData, quantity: e.target.value })
+                        setFormData((prev) => ({
+                          ...prev,
+                          quantity: e.target.value,
+                        }))
                       }
                       className={inputClass}
                     />
                   </div>
+                  {!isIncrease && qtyNum > currentStock && selectedProduct && (
+                    <p className="mt-1 text-[10px] text-rose-600">
+                      Quantity cannot exceed current stock.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* ROW 2: REASON & NOTES */}
             <div className="rounded-xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/70 to-white p-3.5 shadow-sm">
               <div className="mb-2.5 flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
@@ -228,7 +282,6 @@ export default function StockAdjustmentModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {/* REASON */}
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                     Reason
@@ -240,17 +293,19 @@ export default function StockAdjustmentModal({
                     />
                     <input
                       type="text"
-                      placeholder="e.g. Expired batch, Damaged strip, Opening audit"
+                      placeholder="e.g. Expired batch, Damaged strip"
                       value={formData.reason}
                       onChange={(e) =>
-                        setFormData({ ...formData, reason: e.target.value })
+                        setFormData((prev) => ({
+                          ...prev,
+                          reason: e.target.value,
+                        }))
                       }
                       className={inputClass}
                     />
                   </div>
                 </div>
 
-                {/* NOTES */}
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                     Notes
@@ -265,7 +320,10 @@ export default function StockAdjustmentModal({
                       placeholder="Enter additional notes..."
                       value={formData.notes}
                       onChange={(e) =>
-                        setFormData({ ...formData, notes: e.target.value })
+                        setFormData((prev) => ({
+                          ...prev,
+                          notes: e.target.value,
+                        }))
                       }
                       className={inputClass}
                     />
@@ -309,7 +367,6 @@ export default function StockAdjustmentModal({
           </form>
         </div>
 
-        {/* FOOTER */}
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-emerald-100 bg-white px-4 py-2.5">
           <button
             type="button"
@@ -321,7 +378,14 @@ export default function StockAdjustmentModal({
           <button
             type="submit"
             form="stock-adjust-form"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600"
+            disabled={
+              loading ||
+              !formData.productId ||
+              !formData.quantity ||
+              qtyNum <= 0 ||
+              (!isIncrease && qtyNum > currentStock)
+            }
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitText}
           </button>

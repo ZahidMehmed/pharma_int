@@ -3,6 +3,12 @@ const { ALL_PERMISSIONS } = require("./permission");
 
 const teamMemberSchema = new mongoose.Schema(
   {
+    employeeId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
     name: {
       type: String,
       required: true,
@@ -10,22 +16,67 @@ const teamMemberSchema = new mongoose.Schema(
     },
     username: {
       type: String,
-      required: true,
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
     email: {
       type: String,
-      required: true,
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
     password: {
       type: String,
-      required: true,
       select: false,
+    },
+    profileImage: {
+      type: String,
+      default: "",
+    },
+    designation: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    phone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    address: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    joiningDate: {
+      type: Date,
+      default: Date.now,
+    },
+    shift: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Shift",
+      default: null,
+    },
+    dutyStartTime: {
+      type: String,
+      default: "",
+    },
+    dutyEndTime: {
+      type: String,
+      default: "",
+    },
+    workingHours: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    status: {
+      type: String,
+      enum: ["active", "inactive"],
+      default: "active",
     },
     isActive: {
       type: Boolean,

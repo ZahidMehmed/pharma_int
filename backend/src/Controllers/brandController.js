@@ -42,7 +42,9 @@ const getAllBrands = async (req, res) => {
     const { search = "", status = "all" } = req.query;
     const { page, limit } = req.pagination;
 
-    const filter = { ...(req.dateQuery || {}) };
+    const filter = {
+      ...(limit === "all" ? {} : req.dateQuery || {}),
+    };
 
     if (search.trim()) {
       const searchRegex = new RegExp(
