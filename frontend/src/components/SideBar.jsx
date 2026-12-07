@@ -143,12 +143,14 @@ const menuGroups = [
         label: "Employees",
         path: "/employees",
         module: "employees",
+        rolesOnly: true,
       },
       {
         icon: CalendarClock,
         label: "Shift",
         path: "/shift",
         module: "shift",
+        rolesOnly: true,
       },
       {
         icon: UserRoundCheck,
@@ -168,6 +170,7 @@ const menuGroups = [
         label: "Leave Type",
         path: "/leave-type",
         module: "attendance",
+        rolesOnly: true,
       },
     ],
   },
@@ -181,12 +184,14 @@ const menuGroups = [
         label: "Team & Permissions",
         path: "/team-permissions",
         module: "users",
+        rolesOnly: true,
       },
       {
         icon: UserRoundCheck,
         label: "Roles",
         path: "/team-roles",
         module: "roles",
+        rolesOnly: true,
       },
       {
         icon: Settings,
@@ -199,6 +204,7 @@ const menuGroups = [
         label: "Activity Log",
         path: "/activity-log",
         module: "activityLogs",
+        rolesOnly: true,
       },
     ],
   },
@@ -216,7 +222,13 @@ export default function Sidebar({
 }) {
   const [navSearch, setNavSearch] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState({});
-  const { permissions = [] } = useSelector((state) => state.auth);
+  const { roles = [] } = useSelector((state) => state.auth);
+  const roleSlugs = roles.map((role) =>
+    (typeof role === "string" ? role : role?.slug || "").toLowerCase(),
+  );
+  const canManageEmployees = roleSlugs.some((slug) =>
+    ["super-admin", "owner"].includes(slug),
+  );
   const closeSidebar = () => {
     if (window.innerWidth < 1024) onClose();
   };
@@ -234,9 +246,10 @@ export default function Sidebar({
     .map((group) => {
       const matchedItems = group.items.filter(
         (item) =>
-          !normalizedQuery ||
-          item.label.toLowerCase().includes(normalizedQuery) ||
-          group.title.toLowerCase().includes(normalizedQuery),
+          (!item.rolesOnly || canManageEmployees) &&
+          (!normalizedQuery ||
+            item.label.toLowerCase().includes(normalizedQuery) ||
+            group.title.toLowerCase().includes(normalizedQuery)),
       );
 
       return { ...group, items: matchedItems };

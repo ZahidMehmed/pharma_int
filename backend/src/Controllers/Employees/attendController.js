@@ -113,13 +113,43 @@ const getAllAttendances = async (req, res) => {
     const { search = "", status = "all", date } = req.query;
     const { page = 1, limit = 10 } = req.pagination || {};
 
-    const filter = {
-      ...(limit === "all" ? {} : req.dateQuery || {}),
-    };
+    if (!req.user?._id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    const user = await Employee.findById(req.user._id).populate({
+      path: "assignedRoles",
+      select: "name slug",
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const roleSlugs = (user.assignedRoles || []).map((role) =>
+      role.slug?.toLowerCase(),
+    );
+
+    const isAdmin = roleSlugs.some((slug) =>
+      ["super-admin", "super_admin", "superadmin", "owner"].includes(slug),
+    );
+
+    const selectedDate = date || getDateKey();
+    const now = new Date();
 
     const employeeFilter = { status: "active" };
 
-    if (search.trim()) {
+    if (!isAdmin) {
+      employeeFilter._id = user._id;
+    }
+
+    if (search.trim() && isAdmin) {
       const regex = new RegExp(
         search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         "i",
@@ -141,9 +171,6 @@ const getAllAttendances = async (req, res) => {
       )
       .sort({ createdAt: -1, _id: -1 })
       .lean();
-
-    const selectedDate = date || getDateKey();
-    const now = new Date();
 
     for (const employee of employees) {
       if (!employee.shift) continue;
@@ -182,10 +209,13 @@ const getAllAttendances = async (req, res) => {
     }
 
     const attendanceFilter = {
-      ...filter,
       dateKey: selectedDate,
       employee: { $in: employees.map((emp) => emp._id) },
     };
+
+    if (limit !== "all") {
+      Object.assign(attendanceFilter, req.dateQuery || {});
+    }
 
     const records = await Attendance.find(attendanceFilter)
       .populate("shift", "name startTime endTime")
@@ -239,27 +269,30 @@ const getAllAttendances = async (req, res) => {
     const totalAttendances = data.length;
 
     if (limit !== "all") {
-      const start = (page - 1) * limit;
+      const start = (Number(page) - 1) * Number(limit);
       data = data.slice(start, start + Number(limit));
     }
 
     const totalPages =
-      limit === "all" ? 1 : Math.ceil(totalAttendances / limit);
+      limit === "all" ? 1 : Math.ceil(totalAttendances / Number(limit));
 
     return res.status(200).json({
       success: true,
+      isAdmin,
       pagination: {
         totalAttendances,
         totalPages,
         currentPage: Number(page),
         limit,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
+        hasNextPage: limit === "all" ? false : Number(page) < totalPages,
+        hasPrevPage: limit === "all" ? false : Number(page) > 1,
       },
       count: data.length,
       data,
     });
   } catch (error) {
+    console.error("Get Attendances Error:", error);
+
     return res.status(500).json({
       success: false,
       message: error.message,
@@ -292,18 +325,28 @@ const getAttendanceById = async (req, res) => {
 
 const checkIn = async (req, res) => {
   try {
-    const { employeeId, lateReason, notes } = req.body;
-
-    if (!employeeId) {
-      return res.status(400).json({
+    if (!req.user?._id) {
+      return res.status(401).json({
         success: false,
-        message: "Employee ID is required",
+        message: "Unauthorized user",
       });
     }
 
-    const employee = await Employee.findById(employeeId).populate("shift");
+    const requestedEmployeeId = req.body.employeeId || req.user._id;
 
-    if (!employee || employee.status !== "active") {
+    if (requestedEmployeeId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You can only check-in your own attendance.",
+      });
+    }
+
+    const employee = await Employee.findOne({
+      _id: req.user._id,
+      status: "active",
+    }).populate("shift");
+
+    if (!employee) {
       return res.status(404).json({
         success: false,
         message: "Active employee not found",
@@ -328,23 +371,22 @@ const checkIn = async (req, res) => {
     if (existing) {
       return res.status(409).json({
         success: false,
-        message: "Attendance already marked for this employee today",
+        message: "Attendance already marked for today",
       });
     }
 
     const { dutyStart, dutyEnd } = getDutyDates(dateKey, employee.shift);
-    const shiftSnapshot = getShiftSnapshot(employee.shift, dutyStart, dutyEnd);
 
     const attendance = await Attendance.create({
       employee: employee._id,
       dateKey,
       shift: employee.shift._id,
-      shiftSnapshot,
+      shiftSnapshot: getShiftSnapshot(employee.shift, dutyStart, dutyEnd),
       dutyStart,
       dutyEnd,
       checkIn: now,
-      lateReason: lateReason || "",
-      notes: notes || "",
+      lateReason: req.body.lateReason || "",
+      notes: req.body.notes || "",
       status: "pending",
       source: "employee",
       isManual: false,
@@ -363,28 +405,56 @@ const checkIn = async (req, res) => {
       attendance,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Attendance already marked for today",
+      });
+    }
+
     return handleError(res, error);
   }
 };
 
 const checkOut = async (req, res) => {
   try {
-    const { employeeId } = req.body;
-
-    if (!employeeId) {
-      return res.status(400).json({
+    if (!req.user?._id) {
+      return res.status(401).json({
         success: false,
-        message: "Employee ID is required",
+        message: "Unauthorized user",
+      });
+    }
+
+    const requestedEmployeeId = req.body.employeeId || req.user._id;
+
+    if (requestedEmployeeId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You can only check-out your own attendance.",
+      });
+    }
+
+    const employee = await Employee.findOne({
+      _id: req.user._id,
+      status: "active",
+    });
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Active employee not found",
       });
     }
 
     const today = getDateKey();
+
     const yesterdayDate = new Date();
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+
     const yesterday = getDateKey(yesterdayDate);
 
     const attendance = await Attendance.findOne({
-      employee: employeeId,
+      employee: employee._id,
       dateKey: { $in: [today, yesterday] },
       checkIn: { $ne: null },
       checkOut: null,
@@ -429,6 +499,25 @@ const checkOut = async (req, res) => {
 
 const updateAttendance = async (req, res) => {
   try {
+    const user = await Employee.findById(req.user._id).populate(
+      "assignedRoles",
+      "name slug",
+    );
+
+    const roleSlugs =
+      user?.assignedRoles?.map((role) => role.slug?.toLowerCase()) || [];
+
+    const isAuthorized = roleSlugs.some((slug) =>
+      ["super-admin", "super_admin", "superadmin", "owner"].includes(slug),
+    );
+
+    if (!isAuthorized) {
+      return res.status(403).json({
+        success: false,
+        message: "Only owner or super-admin can update attendance",
+      });
+    }
+
     const attendance = await Attendance.findById(req.params.id);
 
     if (!attendance) {

@@ -1,5 +1,5 @@
 import { Routes, Route } from "react-router-dom";
-import { Provider } from "react-redux";
+import { Provider, useSelector } from "react-redux";
 import "./assets/css/table.css";
 import { store } from "./StoreAndHooks/Store";
 import ErrorPopup from "./components/ErrorPopup";
@@ -32,44 +32,77 @@ import ShiftManagement from "./Pages/Admin/EmployeAndAttendance/shifts";
 import AttendanceList from "./Pages/Admin/EmployeAndAttendance/Attendance";
 import LeaveTypeManagement from "./Pages/Admin/EmployeAndAttendance/LeaveType";
 import LeaveManagement from "./Pages/Admin/EmployeAndAttendance/Leave";
+
+const routeConfig = [
+  { path: "/", element: Dashboard, index: true },
+  { path: "sales-invoices", element: SaleAndInvoice },
+  { path: "purchases", element: Purchases },
+  { path: "customers", element: Customers },
+  { path: "distributors", element: Suppliers },
+  { path: "products", element: Products },
+  { path: "formula", element: SaltFormulas },
+  { path: "company", element: Brand },
+  { path: "Units", element: Units },
+  { path: "stocks", element: StockOverview },
+  { path: "sale-return", element: SaleReturns },
+  { path: "purchase-return", element: PurchaseReturns },
+  { path: "expense", element: Expense },
+  { path: "exense-categories", element: ExpenseCategories },
+  { path: "payments", element: Payments },
+  { path: "reports", element: Reports },
+  { path: "team-permissions", element: TeamPermissions, rolesOnly: true },
+  { path: "team-roles", element: Roles, rolesOnly: true },
+  { path: "setting", element: Settings },
+  { path: "employees", element: Employees, rolesOnly: true },
+  { path: "attendance", element: AttendanceList, rolesOnly: true },
+  { path: "shift", element: ShiftManagement, rolesOnly: true },
+  { path: "leaves", element: LeaveManagement, rolesOnly: true },
+  { path: "leave-type", element: LeaveTypeManagement, rolesOnly: true },
+  { path: "activity-log", element: ActivityLog, rolesOnly: true },
+];
+
+function AppRoutes() {
+  const { roles = [] } = useSelector((state) => state.auth);
+
+  const roleSlugs = roles.map((role) =>
+    (typeof role === "string" ? role : role?.slug || "").toLowerCase(),
+  );
+
+  const canManageEmployees = roleSlugs.some((slug) =>
+    ["super-admin", "owner"].includes(slug),
+  );
+
+  const filteredRoutes = routeConfig.filter(
+    (route) => !route.rolesOnly || canManageEmployees,
+  );
+
+  return (
+    <Routes>
+      <Route path="/login" element={<AdminLogin />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<AdminLayout />}>
+          {filteredRoutes.map(({ path, element: Component, index }) => (
+            <Route
+              key={path}
+              index={index}
+              path={index ? undefined : path}
+              element={<Component />}
+            />
+          ))}
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
+
 function App() {
   return (
     <Provider store={store}>
       <ErrorPopup />
-      <Routes>
-        <Route path="/login" element={<AdminLogin />} />
-
-        <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<AdminLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="sales-invoices" element={<SaleAndInvoice />} />
-            <Route path="purchases" element={<Purchases />} />
-            <Route path="customers" element={<Customers />} />
-            <Route path="distributors" element={<Suppliers />} />
-            <Route path="products" element={<Products />} />
-            <Route path="formula" element={<SaltFormulas />} />
-            <Route path="company" element={<Brand />} />
-            <Route path="Units" element={<Units />} />
-            <Route path="stocks" element={<StockOverview />} />
-            <Route path="sale-return" element={<SaleReturns />} />
-            <Route path="purchase-return" element={<PurchaseReturns />} />
-            <Route path="expense" element={<Expense />} />
-            <Route path="exense-categories" element={<ExpenseCategories />} />
-            <Route path="payments" element={<Payments />} />
-            <Route path="reports" element={<Reports />} />
-            <Route path="team-permissions" element={<TeamPermissions />} />
-            <Route path="team-roles" element={<Roles />} />
-            <Route path="setting" element={<Settings />} />
-            <Route path="employees" element={<Employees />} />
-            <Route path="attendance" element={<AttendanceList />} />
-            <Route path="shift" element={<ShiftManagement />} />
-            <Route path="leaves" element={<LeaveManagement />} />
-            <Route path="leave-type" element={<LeaveTypeManagement />} />
-            <Route path="activity-log" element={<ActivityLog />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Route>
-      </Routes>
+      <AppRoutes />
     </Provider>
   );
 }

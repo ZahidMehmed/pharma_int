@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import {
   getAttendances,
+  getAttendanceById,
   checkIn,
   checkOut,
   clearAttendanceMessages,
+  clearSelectedAttendance,
 } from "../../../StoreAndHooks/slices/EmpAndAttend/attendSlice";
 
 const statusColors = {
@@ -41,31 +43,91 @@ const formatTime = (value) =>
     ? new Date(value).toLocaleTimeString("en-US", {
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: "Asia/Karachi",
       })
     : "--";
+
+const getToday = () =>
+  new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Karachi",
+  });
+
+const getEmployeeId = (item) =>
+  typeof item?.employee === "object" ? item.employee?._id : item?.employee;
 
 export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
   const dispatch = useDispatch();
 
-  const { attendances, pagination, loading, actionLoading, error, success } =
-    useSelector((state) => state.attendance);
+  const {
+    attendances = [],
+    attendance,
+    pagination,
+    loading,
+    actionLoading,
+    error,
+    success,
+  } = useSelector((state) => state.attendance);
 
   const [page, setPage] = useState(1);
   const [lateReason, setLateReason] = useState("");
   const [notes, setNotes] = useState("");
 
   const limit = 10;
+  const today = getToday();
 
-  const fetchHistory = () => {
+  const employeeAttendances = attendances.filter((item) => {
+    const recordEmployeeId = getEmployeeId(item);
+
+    return (
+      !recordEmployeeId || String(recordEmployeeId) === String(employee?._id)
+    );
+  });
+
+  const selectedAttendance =
+    attendance &&
+    attendance.dateKey === today &&
+    (!getEmployeeId(attendance) ||
+      String(getEmployeeId(attendance)) === String(employee?._id))
+      ? attendance
+      : null;
+
+  const todayAttendance =
+    selectedAttendance ||
+    employeeAttendances.find((item) => item.dateKey === today) ||
+    null;
+
+  const hasCheckedIn = Boolean(todayAttendance?.checkIn);
+  const hasCheckedOut = Boolean(todayAttendance?.checkOut);
+
+  const fetchHistory = async (currentPage = page) => {
     if (!employee?._id) return;
 
-    dispatch(
-      getAttendances({
-        employee: employee._id,
-        page,
-        limit,
-      }),
-    );
+    try {
+      const result = await dispatch(
+        getAttendances({
+          employee: employee._id,
+          page: currentPage,
+          limit,
+        }),
+      ).unwrap();
+
+      const records = result.data || [];
+
+      const todayRecord = records.find(
+        (item) =>
+          item.dateKey === today &&
+          (!getEmployeeId(item) ||
+            String(getEmployeeId(item)) === String(employee._id)),
+      );
+
+      if (todayRecord?._id) {
+        await dispatch(getAttendanceById(todayRecord._id));
+      } else {
+        dispatch(clearSelectedAttendance());
+      }
+    } catch {
+      dispatch(clearSelectedAttendance());
+    }
   };
 
   useEffect(() => {
@@ -74,32 +136,21 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
       setLateReason("");
       setNotes("");
       dispatch(clearAttendanceMessages());
-      dispatch(
-        getAttendances({
-          employee: employee._id,
-          page: 1,
-          limit,
-        }),
-      );
+      dispatch(clearSelectedAttendance());
     }
-  }, [isOpen, employee?._id]);
+  }, [isOpen, employee?._id, dispatch]);
 
   useEffect(() => {
-    if (isOpen && employee?._id) fetchHistory();
-  }, [page]);
+    if (isOpen && employee?._id) {
+      fetchHistory(page);
+    }
+  }, [isOpen, employee?._id, page]);
 
   if (!isOpen || !employee) return null;
 
-  const today = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Karachi",
-  });
-
-  const todayAttendance = attendances.find((item) => item.dateKey === today);
-
-  const hasCheckedIn = Boolean(todayAttendance?.checkIn);
-  const hasCheckedOut = Boolean(todayAttendance?.checkOut);
-
   const handleCheckIn = async () => {
+    if (actionLoading || hasCheckedIn) return;
+
     const result = await dispatch(
       checkIn({
         employeeId: employee._id,
@@ -111,11 +162,19 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
     if (checkIn.fulfilled.match(result)) {
       setLateReason("");
       setNotes("");
-      fetchHistory();
+      setPage(1);
+
+      if (result.payload?.attendance) {
+        dispatch(getAttendanceById(result.payload.attendance._id));
+      }
+
+      await fetchHistory(1);
     }
   };
 
   const handleCheckOut = async () => {
+    if (actionLoading || !hasCheckedIn || hasCheckedOut) return;
+
     const result = await dispatch(
       checkOut({
         employeeId: employee._id,
@@ -123,7 +182,13 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
     );
 
     if (checkOut.fulfilled.match(result)) {
-      fetchHistory();
+      setPage(1);
+
+      if (result.payload?.attendance) {
+        dispatch(getAttendanceById(result.payload.attendance._id));
+      }
+
+      await fetchHistory(1);
     }
   };
 
@@ -135,11 +200,9 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 px-4 py-6 backdrop-blur-sm">
-      <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        {/* Green Pharmacy Theme Header */}
+      <div className="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-[#F4FBF7] shadow-2xl">
         <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-green-700 via-emerald-600 to-green-500 px-5 py-4 text-white">
           <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute bottom-0 right-24 h-16 w-16 rounded-full bg-emerald-300/10" />
 
           <div className="relative flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3.5">
@@ -151,6 +214,7 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                   alt={employee.name}
                   className="h-12 w-12 rounded-2xl object-cover ring-2 ring-white/40 shadow-md"
                 />
+
                 <span
                   className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-emerald-600 ${
                     employee.status === "active"
@@ -165,11 +229,13 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                   <h2 className="truncate text-base font-bold tracking-tight sm:text-lg">
                     {employee.name}
                   </h2>
+
                   {employee.employeeId && (
                     <span className="rounded-lg bg-white/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-50 ring-1 ring-white/25">
                       {employee.employeeId}
                     </span>
                   )}
+
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                       employee.status === "active"
@@ -182,10 +248,10 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                 </div>
 
                 <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-emerald-100">
-                  <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-200" />
+                  <Briefcase className="h-3.5 w-3.5 shrink-0" />
                   <span>{employee.designation || "Pharmacy Staff"}</span>
                   <span className="text-emerald-200/70">•</span>
-                  <span>Shift &amp; Attendance Console</span>
+                  <span>Shift & Attendance Console</span>
                 </p>
               </div>
             </div>
@@ -200,25 +266,26 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
           </div>
         </div>
 
-        {/* Scrollable Body */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          {/* Today's Attendance Card */}
           <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50/70 to-white p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-green-600 to-emerald-600 text-white shadow-sm">
                   <Clock size={18} />
                 </div>
+
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-800">
-                      Today&apos;s Attendance
+                      Today's Attendance
                     </h3>
+
                     <span className="inline-flex items-center gap-1 rounded-full bg-green-100/90 px-2.5 py-0.5 text-[10px] font-bold text-green-800">
                       <Sparkles className="h-2.5 w-2.5 text-green-600" />
                       Live Duty Status
                     </span>
                   </div>
+
                   <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-500">
                     <CalendarDays className="h-3 w-3 text-emerald-600" />
                     {today} (PKT)
@@ -239,55 +306,61 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                     hasCheckedIn ? "bg-green-600 animate-pulse" : "bg-amber-500"
                   }`}
                 />
+
                 {todayAttendance?.status?.replace("-", " ") || "Not Checked In"}
               </span>
             </div>
 
-            {/* 3 Metric Boxes */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm transition hover:border-emerald-200">
+              <div className="rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-semibold text-slate-500">
                     Check In
                   </p>
                   <LogIn className="h-3.5 w-3.5 text-emerald-600" />
                 </div>
+
                 <p className="mt-1.5 text-base font-bold text-slate-800">
                   {formatTime(todayAttendance?.checkIn)}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm transition hover:border-emerald-200">
+              <div className="rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-semibold text-slate-500">
                     Check Out
                   </p>
                   <LogOut className="h-3.5 w-3.5 text-rose-500" />
                 </div>
+
                 <p className="mt-1.5 text-base font-bold text-slate-800">
                   {formatTime(todayAttendance?.checkOut)}
                 </p>
               </div>
 
-              <div className="col-span-2 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm transition hover:border-emerald-200 sm:col-span-1">
+              <div className="col-span-2 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm sm:col-span-1">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-semibold text-slate-500">
                     Current Status
                   </p>
                   <UserCheck className="h-3.5 w-3.5 text-teal-600" />
                 </div>
+
                 <p className="mt-1.5 text-base font-bold capitalize text-emerald-700">
-                  {todayAttendance?.status?.replace("-", " ") ||
-                    "Not Checked In"}
+                  {hasCheckedOut
+                    ? "Completed"
+                    : hasCheckedIn
+                      ? "On Duty"
+                      : "Not Checked In"}
                 </p>
               </div>
             </div>
 
-            {/* Optional Inputs Before Check-In */}
             {!hasCheckedIn && (
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="relative">
                   <Timer className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-emerald-600" />
+
                   <input
                     value={lateReason}
                     onChange={(e) => setLateReason(e.target.value)}
@@ -295,8 +368,10 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                     className={inputClass}
                   />
                 </div>
+
                 <div className="relative">
                   <FileText className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-emerald-600" />
+
                   <input
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
@@ -307,39 +382,40 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
               </div>
             )}
 
-            {/* Action Buttons & Feedback */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100/80 pt-3.5">
               <div className="flex flex-wrap items-center gap-3">
                 {!hasCheckedIn ? (
                   <button
                     onClick={handleCheckIn}
                     disabled={actionLoading || employee.status !== "active"}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:from-green-700 hover:via-emerald-700 hover:to-green-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-green-700 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {actionLoading ? (
                       <Loader2 size={15} className="animate-spin" />
                     ) : (
                       <LogIn size={15} />
                     )}
+
                     {actionLoading ? "Processing..." : "Check In Now"}
                   </button>
                 ) : !hasCheckedOut ? (
                   <button
                     onClick={handleCheckOut}
                     disabled={actionLoading}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-rose-600/20 transition hover:from-rose-700 hover:to-rose-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-rose-700 hover:to-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {actionLoading ? (
                       <Loader2 size={15} className="animate-spin" />
                     ) : (
                       <LogOut size={15} />
                     )}
+
                     {actionLoading ? "Processing..." : "Check Out Now"}
                   </button>
                 ) : (
                   <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800">
                     <CheckCircle2 size={16} className="text-green-600" />
-                    Today&apos;s attendance is completed.
+                    Today's attendance is completed.
                   </div>
                 )}
               </div>
@@ -357,7 +433,7 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                 role="alert"
                 className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
               >
-                <AlertCircle size={15} className="shrink-0 text-rose-600" />
+                <AlertCircle size={15} className="shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -367,26 +443,26 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                 role="status"
                 className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800"
               >
-                <CheckCircle2 size={15} className="shrink-0 text-green-600" />
+                <CheckCircle2 size={15} className="shrink-0" />
                 <span>{success}</span>
               </div>
             )}
           </div>
 
-          {/* Attendance History Section */}
           <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100/80 bg-gradient-to-r from-emerald-50/50 to-white px-4 py-3">
               <div className="flex items-center gap-2.5">
                 <h3 className="text-sm font-bold text-slate-800">
                   Attendance History
                 </h3>
+
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                   {total} total records
                 </span>
               </div>
 
               <button
-                onClick={fetchHistory}
+                onClick={() => fetchHistory(page)}
                 disabled={loading}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"
               >
@@ -427,17 +503,17 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                         </div>
                       </td>
                     </tr>
-                  ) : attendances.length === 0 ? (
+                  ) : employeeAttendances.length === 0 ? (
                     <tr>
                       <td
                         colSpan="7"
                         className="py-10 text-center text-slate-400"
                       >
-                        No attendance history found
+                        No attendance history found for this employee
                       </td>
                     </tr>
                   ) : (
-                    attendances.map((item) => (
+                    employeeAttendances.map((item) => (
                       <tr
                         key={item._id}
                         className="transition-colors hover:bg-emerald-50/40"
@@ -445,20 +521,27 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                         <td className="px-4 py-3 font-semibold text-slate-800">
                           {item.dateKey}
                         </td>
+
                         <td className="px-4 py-3 text-slate-600">
                           {item.shiftSnapshot?.name || item.shift?.name || "--"}
                         </td>
+
                         <td className="px-4 py-3 font-medium text-slate-700">
                           {formatTime(item.checkIn)}
                         </td>
+
                         <td className="px-4 py-3 font-medium text-slate-700">
                           {formatTime(item.checkOut)}
                         </td>
+
                         <td className="px-4 py-3 font-semibold text-emerald-700">
                           {item.workingMinutes
-                            ? `${Math.floor(item.workingMinutes / 60)}h ${item.workingMinutes % 60}m`
+                            ? `${Math.floor(item.workingMinutes / 60)}h ${
+                                item.workingMinutes % 60
+                              }m`
                             : "--"}
                         </td>
+
                         <td className="px-4 py-3">
                           {item.isLate ? (
                             <span className="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600 ring-1 ring-rose-200">
@@ -468,6 +551,7 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                             <span className="text-slate-400">--</span>
                           )}
                         </td>
+
                         <td className="px-4 py-3">
                           <span
                             className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${
@@ -475,7 +559,7 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                               "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
                             }`}
                           >
-                            {item.status?.replace("-", " ")}
+                            {item.status?.replace("-", " ") || "--"}
                           </span>
                         </td>
                       </tr>
@@ -495,10 +579,12 @@ export default function EmployeeAttendanceModal({ isOpen, employee, onClose }) {
                   <ChevronLeft size={14} />
                   Previous
                 </button>
+
                 <span className="text-xs font-semibold text-slate-600">
                   Page <span className="text-emerald-700">{page}</span> of{" "}
                   {totalPages}
                 </span>
+
                 <button
                   disabled={page >= totalPages || loading}
                   onClick={() => setPage((prev) => prev + 1)}

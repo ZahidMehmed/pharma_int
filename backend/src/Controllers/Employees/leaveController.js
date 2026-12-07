@@ -3,7 +3,7 @@ const Leave = require("../../ScheemaModals/Employees/leaveModal");
 const LeaveType = require("../../ScheemaModals/Employees/leavetypeModal");
 const Employee = require("../../ScheemaModals/Administrations/userModal");
 const Attendance = require("../../ScheemaModals/Employees/attendanceModal");
-
+const Role = require("../../ScheemaModals/Administrations/roleModal");
 const DURATIONS = {
   "full-day": 1,
   "half-day": 0.5,
@@ -172,9 +172,49 @@ const getAllLeaves = async (req, res) => {
 
     const { page, limit } = req.pagination;
 
+    if (!req.user?._id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    const user = await Employee.findById(req.user._id).populate({
+      path: "assignedRoles",
+      select: "name slug",
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const roleSlugs = (user.assignedRoles || []).map((role) =>
+      role.slug?.toLowerCase(),
+    );
+
+    const isAdmin = roleSlugs.some((slug) =>
+      ["super-admin", "owner"].includes(slug),
+    );
+
     const filter = {
       ...(limit === "all" ? {} : req.dateQuery || {}),
     };
+
+    if (!isAdmin) {
+      filter.employee = user._id;
+    } else if (employee) {
+      if (!mongoose.isValidObjectId(employee)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid employee ID",
+        });
+      }
+
+      filter.employee = employee;
+    }
 
     if (status !== "all") {
       if (!["pending", "approved", "rejected", "cancelled"].includes(status)) {
@@ -185,17 +225,6 @@ const getAllLeaves = async (req, res) => {
       }
 
       filter.status = status;
-    }
-
-    if (employee) {
-      if (!mongoose.isValidObjectId(employee)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid employee ID",
-        });
-      }
-
-      filter.employee = employee;
     }
 
     if (leaveType) {
@@ -224,7 +253,7 @@ const getAllLeaves = async (req, res) => {
       filter.endDate = { $gte: filterStart };
     }
 
-    if (search.trim()) {
+    if (search.trim() && isAdmin) {
       const searchRegex = new RegExp(
         search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         "i",
@@ -239,8 +268,11 @@ const getAllLeaves = async (req, res) => {
       }).select("_id");
 
       filter.employee = {
-        ...(filter.employee ? { $in: [filter.employee] } : {}),
-        $in: matchingEmployees.map((item) => item._id),
+        $in: matchingEmployees
+          .map((item) => item._id)
+          .filter((id) =>
+            employee ? id.toString() === employee.toString() : true,
+          ),
       };
     }
 
@@ -263,6 +295,7 @@ const getAllLeaves = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      isAdmin,
       pagination: {
         totalLeaves,
         totalPages,
@@ -275,6 +308,8 @@ const getAllLeaves = async (req, res) => {
       data: leaves,
     });
   } catch (error) {
+    console.error("Get Leaves Error:", error);
+
     return res.status(500).json({
       success: false,
       message: error.message,
@@ -435,19 +470,36 @@ const createLeave = async (req, res) => {
 
 const updateLeave = async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    const { id } = req.params;
+    const userId = req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid leave ID",
       });
     }
 
-    const leave = await Leave.findById(req.params.id);
+    const leave = await Leave.findById(id);
 
     if (!leave) {
       return res.status(404).json({
         success: false,
         message: "Leave application not found",
+      });
+    }
+
+    if (leave.employee.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only update your own leave applications",
       });
     }
 
@@ -557,6 +609,8 @@ const updateLeave = async (req, res) => {
     leave.endDate = nextEndDate;
     leave.startDuration = nextStartDuration;
     leave.endDuration = nextEndDuration;
+    leave.duration =
+      nextStartDuration === nextEndDuration ? nextStartDuration : "full-day";
     leave.totalLeaveDays = totalLeaveDays;
 
     if (reason !== undefined) {

@@ -465,7 +465,7 @@ export default function TeamMemberModal({
                     String(selectedRoles[0] || "") === String(role._id);
 
                   return (
-                    <label
+                    <div
                       key={role._id}
                       className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
                         checked
@@ -476,14 +476,13 @@ export default function TeamMemberModal({
                       <span className="truncate text-xs font-medium">
                         {role.name}
                       </span>
-
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => handleRoleToggle(role._id)}
-                        className="h-4 w-4 shrink-0 cursor-pointer rounded border-emerald-300 text-green-600 focus:ring-emerald-500"
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-green-600 focus:ring-emerald-500"
                       />
-                    </label>
+                    </div>
                   );
                 })}
 
@@ -609,7 +608,7 @@ export default function TeamMemberModal({
                                         action,
                                       )
                                     }
-                                    className="h-4 w-4 cursor-pointer rounded border-emerald-300 text-green-600 focus:ring-emerald-500"
+                                    className="h-4 w-4 shrink-0 cursor-pointer accent-green-600 focus:ring-emerald-500"
                                   />
                                 </div>
                               ) : (
