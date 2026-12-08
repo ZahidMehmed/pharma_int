@@ -1216,7 +1216,7 @@ export default function Overview() {
                 },
                 {
                   label: "Add Generic / Salts",
-                  path: "/categories",
+                  path: "/formula",
                   icon: FlaskConical,
                   cardTheme:
                     "border-cyan-200/80 bg-cyan-50/60 hover:border-cyan-400 hover:bg-cyan-50",
