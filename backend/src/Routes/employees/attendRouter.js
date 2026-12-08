@@ -10,6 +10,7 @@ const {
   checkIn,
   checkOut,
   updateAttendance,
+  getEmployeeAttendanceReport,
 } = require("../../Controllers/Employees/attendController");
 // employee: ["view", "add", "edit", "status"];
 // checkPermission("employee", "add"),
@@ -50,5 +51,10 @@ attendRouter.put(
   ),
   updateAttendance,
 );
-
+attendRouter.get(
+  "/employee/:employeeId/report",
+  protect,
+  checkPermission("attendance", "edit"),
+  getEmployeeAttendanceReport,
+);
 module.exports = { attendRouter };

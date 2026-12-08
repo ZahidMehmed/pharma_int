@@ -1,6 +1,6 @@
 const Attendance = require("../../ScheemaModals/Employees/attendanceModal");
 const Employee = require("../../ScheemaModals/Administrations/userModal");
-
+const mongoose = require("mongoose");
 const TIME_ZONE = "Asia/Karachi";
 
 const getDateKey = (date = new Date()) => {
@@ -608,7 +608,255 @@ const updateAttendance = async (req, res) => {
     return handleError(res, error);
   }
 };
+
+const getEmployeeAttendanceReport = async (req, res) => {
+  try {
+    const { employeeId } = req.params;
+    const { page = 1, limit = 10, startDate, endDate } = req.query;
+
+    const period =
+      req.query.period || req.query.defaultPeriod || "last-30-days";
+
+    if (!mongoose.Types.ObjectId.isValid(employeeId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID",
+      });
+    }
+
+    const employee = await Employee.findById(employeeId).select(
+      "name username email profileImage designation status",
+    );
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found",
+      });
+    }
+
+    const today = new Date();
+    const formatDate = (date) => date.toISOString().split("T")[0];
+
+    let fromDate = null;
+    let toDate = formatDate(today);
+
+    const currentDate = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    );
+
+    switch (period) {
+      case "today":
+        fromDate = toDate;
+        break;
+
+      case "yesterday": {
+        const yesterday = new Date(currentDate);
+        yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+        fromDate = formatDate(yesterday);
+        toDate = fromDate;
+        break;
+      }
+
+      case "this-week": {
+        const start = new Date(currentDate);
+        const day = start.getUTCDay();
+        start.setUTCDate(start.getUTCDate() - (day === 0 ? 6 : day - 1));
+        fromDate = formatDate(start);
+        break;
+      }
+
+      case "last-week": {
+        const start = new Date(currentDate);
+        const day = start.getUTCDay();
+        start.setUTCDate(start.getUTCDate() - (day === 0 ? 6 : day - 1) - 7);
+        const end = new Date(start);
+        end.setUTCDate(end.getUTCDate() + 6);
+        fromDate = formatDate(start);
+        toDate = formatDate(end);
+        break;
+      }
+
+      case "this-month":
+        fromDate = formatDate(
+          new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)),
+        );
+        break;
+
+      case "last-month": {
+        const start = new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1),
+        );
+        const end = new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0),
+        );
+        fromDate = formatDate(start);
+        toDate = formatDate(end);
+        break;
+      }
+
+      case "last-7-days":
+      case "last-15-days":
+      case "last-30-days":
+      case "last-60-days":
+      case "last-90-days":
+      case "last-6-months":
+      case "last-1-year": {
+        const days = {
+          "last-7-days": 7,
+          "last-15-days": 15,
+          "last-30-days": 30,
+          "last-60-days": 60,
+          "last-90-days": 90,
+          "last-6-months": 180,
+          "last-1-year": 365,
+        };
+
+        const start = new Date(currentDate);
+        start.setUTCDate(start.getUTCDate() - days[period] + 1);
+        fromDate = formatDate(start);
+        break;
+      }
+
+      case "custom":
+        if (!startDate || !endDate) {
+          return res.status(400).json({
+            success: false,
+            message: "Start date and end date are required",
+          });
+        }
+
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
+          startDate > endDate
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid date range",
+          });
+        }
+
+        fromDate = startDate;
+        toDate = endDate;
+        break;
+
+      case "all":
+        break;
+
+      default:
+        return res.status(400).json({
+          success: false,
+          message: "Invalid attendance period",
+        });
+    }
+
+    const filter = {
+      employee: employeeId,
+    };
+
+    if (fromDate || toDate) {
+      filter.dateKey = {};
+
+      if (fromDate) filter.dateKey.$gte = fromDate;
+      if (toDate) filter.dateKey.$lte = toDate;
+    }
+
+    const pageNumber = Math.max(1, Number(page) || 1);
+    const pageLimit = Math.max(1, Math.min(100, Number(limit) || 10));
+    const skip = (pageNumber - 1) * pageLimit;
+
+    const [attendances, totalRecords, statusStats] = await Promise.all([
+      Attendance.find(filter)
+        .populate("shift", "name startTime endTime")
+        .populate("leave")
+        .sort({ dateKey: -1 })
+        .skip(skip)
+        .limit(pageLimit)
+        .lean(),
+
+      Attendance.countDocuments(filter),
+
+      Attendance.aggregate([
+        { $match: filter },
+        {
+          $group: {
+            _id: "$status",
+            total: { $sum: 1 },
+            workingMinutes: { $sum: "$workingMinutes" },
+            lateDays: {
+              $sum: { $cond: ["$isLate", 1, 0] },
+            },
+          },
+        },
+      ]),
+    ]);
+
+    const summary = {
+      totalDays: totalRecords,
+      present: 0,
+      absent: 0,
+      halfDay: 0,
+      quarterDay: 0,
+      leave: 0,
+      holiday: 0,
+      offDay: 0,
+      pending: 0,
+      lateDays: 0,
+      totalWorkingMinutes: 0,
+    };
+
+    const statusKeys = {
+      present: "present",
+      absent: "absent",
+      "half-day": "halfDay",
+      "quarter-day": "quarterDay",
+      leave: "leave",
+      holiday: "holiday",
+      "off-day": "offDay",
+      pending: "pending",
+    };
+
+    statusStats.forEach((item) => {
+      const key = statusKeys[item._id];
+
+      if (key) summary[key] = item.total;
+
+      summary.totalWorkingMinutes += item.workingMinutes || 0;
+      summary.lateDays += item.lateDays || 0;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Employee attendance report fetched successfully",
+      employee,
+      period,
+      dateRange: {
+        startDate: fromDate,
+        endDate: toDate,
+      },
+      summary,
+      attendances,
+      pagination: {
+        totalRecords,
+        currentPage: pageNumber,
+        totalPages: Math.ceil(totalRecords / pageLimit),
+        limit: pageLimit,
+      },
+    });
+  } catch (error) {
+    console.error("Employee Attendance Report Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch employee attendance report",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
+  getEmployeeAttendanceReport,
   getAllAttendances,
   getAttendanceById,
   checkIn,

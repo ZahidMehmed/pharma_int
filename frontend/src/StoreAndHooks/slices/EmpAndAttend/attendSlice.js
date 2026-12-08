@@ -14,7 +14,21 @@ const handleError = (error, rejectWithValue) => {
       "Something went wrong",
   });
 };
+export const getEmployeeAttendanceReport = createAsyncThunk(
+  "attendance/getEmployeeAttendanceReport",
+  async ({ employeeId, params = {} }, { rejectWithValue }) => {
+    try {
+      const response = await api.get(
+        `/attendances/employee/${employeeId}/report`,
+        { params },
+      );
 
+      return response.data;
+    } catch (error) {
+      return handleError(error, rejectWithValue);
+    }
+  },
+);
 export const getAttendances = createAsyncThunk(
   "attendance/getAttendances",
   async (params = {}, { rejectWithValue }) => {
@@ -81,8 +95,10 @@ const attendanceSlice = createSlice({
   initialState: {
     attendances: [],
     attendance: null,
+    employeeAttendanceReport: null,
     pagination: {},
     loading: false,
+    reportLoading: false,
     actionLoading: false,
     error: null,
     success: null,
@@ -94,6 +110,9 @@ const attendanceSlice = createSlice({
     },
     clearSelectedAttendance: (state) => {
       state.attendance = null;
+    },
+    clearEmployeeAttendanceReport: (state) => {
+      state.employeeAttendanceReport = null;
     },
   },
   extraReducers: (builder) => {
@@ -194,11 +213,28 @@ const attendanceSlice = createSlice({
       .addCase(updateAttendance.rejected, (state, action) => {
         state.actionLoading = false;
         state.error = action.payload?.message || "Failed to update attendance";
+      })
+      .addCase(getEmployeeAttendanceReport.pending, (state) => {
+        state.reportLoading = true;
+        state.error = null;
+      })
+      .addCase(getEmployeeAttendanceReport.fulfilled, (state, action) => {
+        state.reportLoading = false;
+        state.employeeAttendanceReport = action.payload;
+      })
+      .addCase(getEmployeeAttendanceReport.rejected, (state, action) => {
+        state.reportLoading = false;
+        state.error =
+          action.payload?.message ||
+          "Failed to fetch employee attendance report";
       });
   },
 });
 
-export const { clearAttendanceMessages, clearSelectedAttendance } =
-  attendanceSlice.actions;
+export const {
+  clearAttendanceMessages,
+  clearSelectedAttendance,
+  clearEmployeeAttendanceReport,
+} = attendanceSlice.actions;
 
 export default attendanceSlice.reducer;

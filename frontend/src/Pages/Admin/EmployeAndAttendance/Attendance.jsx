@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { getAttendances } from "../../../StoreAndHooks/slices/EmpAndAttend/attendSlice";
 import Pagination from "../../../components/Pagination";
-import AttendanceModal from "../viewModals/AttendModal";
+import EditAttendance from "../Forms/AttendEditModal";
 import EmployeeAttendanceModal from "../viewModals/EmpAttendModal";
 
 const statuses = [
@@ -388,7 +388,7 @@ export default function AttendanceList() {
         </div>
       </div>
 
-      <AttendanceModal
+      <EditAttendance
         isOpen={showEdit}
         attendance={selectedAttendance}
         onClose={() => {
