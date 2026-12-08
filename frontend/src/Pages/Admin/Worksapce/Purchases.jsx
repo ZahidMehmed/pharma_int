@@ -339,7 +339,7 @@ export default function PurchaseInvoices() {
                     {[
                       "Invoice",
                       "Date",
-                      "Supplier",
+                      "Distributors",
                       "Total",
                       "Status",
                       "Action",
@@ -394,7 +394,8 @@ export default function PurchaseInvoices() {
                             {formatDate(inv.invoiceDate)}
                           </td>
                           <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-800">
-                            {inv.supplier?.name || "-"}
+                            {`${inv.supplier?.distributor_name} (${inv.supplier?.company_name} ${inv.supplier?.branch_number})` ||
+                              "-"}
                           </td>
                           <td className="whitespace-nowrap px-5 py-3.5 text-center font-semibold text-slate-800">
                             {Number(inv.grandTotal || 0).toLocaleString(
