@@ -523,8 +523,12 @@ export default function ProductFormModal({
       >
         <option value="">{placeholder}</option>
         {items.map((item) => (
-          <option key={item._id} value={item._id}>
-            {item.name}
+          <option
+            key={item._id}
+            value={item._id}
+            className="bg-white text-gray-900 checked:bg-green-600 checked:text-white hover:bg-green-600"
+          >
+            {`${item.name}${item.therapeuticClass ? ` (${item.therapeuticClass})` : ""}`}
           </option>
         ))}
       </select>
@@ -741,7 +745,7 @@ export default function ProductFormModal({
                 "Generic / Salt formula",
                 "category",
                 categories,
-                "Select category / formula",
+                "Select salt or formula",
               )}
               <Field
                 label="Potency / Strength"

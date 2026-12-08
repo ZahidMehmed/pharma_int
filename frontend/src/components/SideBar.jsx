@@ -139,20 +139,6 @@ const menuGroups = [
     badge: "attendance",
     items: [
       {
-        icon: UserGroup,
-        label: "Employees",
-        path: "/employees",
-        module: "employees",
-        rolesOnly: true,
-      },
-      {
-        icon: CalendarClock,
-        label: "Shift",
-        path: "/shift",
-        module: "shift",
-        rolesOnly: true,
-      },
-      {
         icon: UserRoundCheck,
         label: "Attendance",
         path: "/attendance",
@@ -170,6 +156,20 @@ const menuGroups = [
         label: "Leave Type",
         path: "/leave-type",
         module: "attendance",
+        rolesOnly: true,
+      },
+      {
+        icon: UserGroup,
+        label: "Employees",
+        path: "/employees",
+        module: "employees",
+        rolesOnly: true,
+      },
+      {
+        icon: CalendarClock,
+        label: "Shift",
+        path: "/shift",
+        module: "shift",
         rolesOnly: true,
       },
     ],

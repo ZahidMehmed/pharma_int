@@ -54,9 +54,9 @@ const routeConfig = [
   { path: "team-roles", element: Roles, rolesOnly: true },
   { path: "setting", element: Settings },
   { path: "employees", element: Employees, rolesOnly: true },
-  { path: "attendance", element: AttendanceList, rolesOnly: true },
+  { path: "attendance", element: AttendanceList },
   { path: "shift", element: ShiftManagement, rolesOnly: true },
-  { path: "leaves", element: LeaveManagement, rolesOnly: true },
+  { path: "leaves", element: LeaveManagement },
   { path: "leave-type", element: LeaveTypeManagement, rolesOnly: true },
   { path: "activity-log", element: ActivityLog, rolesOnly: true },
 ];
