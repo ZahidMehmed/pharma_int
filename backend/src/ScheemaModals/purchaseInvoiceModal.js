@@ -13,7 +13,6 @@ const returnsInformation = [
     returnAmount: {
       type: Number,
       required: true,
-      min: 0,
     },
     originalPurchaseInvoiceNumber: {
       type: String,
@@ -115,7 +114,6 @@ const puechaseInvoiceSchema = new mongoose.Schema(
     remainingAmount: {
       type: Number,
       default: 0,
-      min: 0,
     },
     returnList: returnsInformation,
     paymentStatus: {

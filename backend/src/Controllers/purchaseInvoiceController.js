@@ -651,11 +651,13 @@ const returnPurchaseInvoice = async (req, res) => {
         );
       }
       invoice.remainingAmount = Number(
-        Math.max(0, Number(invoice.remainingAmount || 0) - amount).toFixed(2),
+        (Number(invoice.remainingAmount || 0) - amount).toFixed(2),
       );
+
       invoice.returns = Number(
         (Number(invoice.returns || 0) + amount).toFixed(2),
       );
+
       invoice.returnList.push({
         returnInvoiceNumber,
         returnDate: new Date(returnDate),
@@ -663,13 +665,16 @@ const returnPurchaseInvoice = async (req, res) => {
         originalPurchaseInvoiceNumber: invoice.invoiceNumber,
         returnedItems,
       });
+
       invoice.paymentStatus =
-        invoice.remainingAmount === 0
+        invoice.remainingAmount <= 0
           ? "paid"
           : Number(invoice.paidAmount || 0) > 0
             ? "partial"
             : "unpaid";
+
       await invoice.save({ session });
+
       const account = await TransactionRecords.findOne({
         partyType: "supplier",
         "supplier.partyId": supplier._id,
