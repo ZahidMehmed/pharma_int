@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
+import { QrCode } from "lucide-react";
+import EmployeeQRModal from "../Forms/QRcodeView";
 import {
   Search,
   Plus,
@@ -231,7 +233,13 @@ export default function EmployeeManagement() {
     setShift("all");
     setPage(1);
   };
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrEmployee, setQrEmployee] = useState(null);
 
+  const handleViewQR = (employee) => {
+    setQrEmployee(employee);
+    setQrOpen(true);
+  };
   return (
     <div className="min-h-screen space-y-5 bg-[#F4FBF7] p-3 sm:p-5 lg:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -377,6 +385,8 @@ export default function EmployeeManagement() {
                 <th className="px-4 py-3 font-bold">Shift</th>
                 <th className="px-4 py-3 font-bold">Joining Date</th>
                 <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 font-bold">QR view</th>
+
                 <th className="px-4 py-3 text-right font-bold">Actions</th>
               </tr>
             </thead>
@@ -489,7 +499,16 @@ export default function EmployeeManagement() {
                         {employee.status === "active" ? "Active" : "Inactive"}
                       </div>
                     </td>
-
+                    <td>
+                      {" "}
+                      <button
+                        onClick={() => handleViewQR(employee)}
+                        className="rounded-lg border border-emerald-100 bg-emerald-50 p-2 text-emerald-700 transition hover:bg-emerald-100"
+                        title="View Employee QR"
+                      >
+                        <QrCode size={15} />
+                      </button>
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
                         <button
@@ -559,6 +578,15 @@ export default function EmployeeManagement() {
         title="Deactivate Employee"
         description="Are you sure you want to deactivate this employee? The employee will no longer be active, but their previous attendance and records will be preserved."
         itemName={deleteEmployeeData?.name}
+      />
+      <EmployeeQRModal
+        open={qrOpen}
+        onClose={() => {
+          setQrOpen(false);
+          setQrEmployee(null);
+        }}
+        employee={qrEmployee}
+        qrToken={qrEmployee?.qrToken}
       />
     </div>
   );

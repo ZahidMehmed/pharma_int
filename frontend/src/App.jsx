@@ -32,7 +32,7 @@ import ShiftManagement from "./Pages/Admin/EmployeAndAttendance/shifts";
 import AttendanceList from "./Pages/Admin/EmployeAndAttendance/Attendance";
 import LeaveTypeManagement from "./Pages/Admin/EmployeAndAttendance/LeaveType";
 import LeaveManagement from "./Pages/Admin/EmployeAndAttendance/Leave";
-
+import QRScanner from "./Pages/User/QRscan";
 const routeConfig = [
   { path: "/", element: Dashboard, index: true },
   { path: "sales-invoices", element: SaleAndInvoice },
@@ -79,7 +79,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<AdminLogin />} />
-
+      <Route path="/qr-attendance" element={<QRScanner />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<AdminLayout />}>
           {filteredRoutes.map(({ path, element: Component, index }) => (

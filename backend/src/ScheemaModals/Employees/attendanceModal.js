@@ -80,7 +80,7 @@ const attendanceSchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      enum: ["employee", "admin", "system"],
+      enum: ["employee", "admin", "system", "qr"],
       default: "employee",
     },
     isManual: {

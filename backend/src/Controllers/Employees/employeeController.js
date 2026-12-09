@@ -2,7 +2,7 @@ const TeamMember = require("../../ScheemaModals/Administrations/userModal");
 const Shift = require("../../ScheemaModals/Employees/shiftModal");
 const { deleteCloudinaryImage } = require("../../MiddleWares/Multer");
 const mongoose = require("mongoose");
-
+const crypto = require("crypto");
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const handleError = (res, error) => {
@@ -77,10 +77,9 @@ const getAllEmployees = async (req, res) => {
 
 const getEmployeeById = async (req, res) => {
   try {
-    const employee = await TeamMember.findById(req.params.id).populate(
-      "shift",
-      "name startTime endTime breakMinutes graceMinutes",
-    );
+    const employee = await TeamMember.findById(req.params.id)
+      .select("+qrToken")
+      .populate("shift", "name startTime endTime breakMinutes graceMinutes");
 
     if (!employee) {
       return res.status(404).json({
@@ -150,6 +149,8 @@ const createEmployee = async (req, res) => {
       });
     }
 
+    const qrToken = crypto.randomBytes(32).toString("hex");
+
     const employee = await TeamMember.create({
       employeeId,
       name,
@@ -165,12 +166,13 @@ const createEmployee = async (req, res) => {
       workingHours: Number(workingHours) || 0,
       status: status || "active",
       isActive: (status || "active") === "active",
+      qrToken,
+      qrEnabled: true,
     });
 
-    const populatedEmployee = await TeamMember.findById(employee._id).populate(
-      "shift",
-      "name startTime endTime",
-    );
+    const populatedEmployee = await TeamMember.findById(employee._id)
+      .populate("shift", "name startTime endTime")
+      .select("+qrToken");
 
     return res.status(201).json({
       success: true,
@@ -188,7 +190,9 @@ const createEmployee = async (req, res) => {
 
 const updateEmployee = async (req, res) => {
   try {
-    const employee = await TeamMember.findById(req.params.id);
+    const employee = await TeamMember.findById(req.params.id).select(
+      "+qrToken",
+    );
 
     if (!employee) {
       if (req.file?.path) await deleteCloudinaryImage(req.file.path);
@@ -258,18 +262,25 @@ const updateEmployee = async (req, res) => {
       employee.profileImage = req.file.path;
     }
 
+    if (!employee.qrToken) {
+      employee.qrToken = crypto.randomBytes(32).toString("hex");
+    }
+
+    if (employee.qrEnabled === undefined || employee.qrEnabled === null) {
+      employee.qrEnabled = true;
+    }
+
     await employee.save();
 
     if (req.file?.path && oldImage) {
       await deleteCloudinaryImage(oldImage);
     }
 
-    const updatedEmployee = await TeamMember.findById(employee._id).populate(
-      "shift",
-      "name startTime endTime",
-    );
+    const updatedEmployee = await TeamMember.findById(employee._id)
+      .populate("shift", "name startTime endTime")
+      .select("+qrToken");
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Employee updated successfully",
       data: updatedEmployee,
@@ -279,7 +290,7 @@ const updateEmployee = async (req, res) => {
       await deleteCloudinaryImage(req.file.path);
     }
 
-    handleError(res, error);
+    return handleError(res, error);
   }
 };
 

@@ -82,6 +82,15 @@ const teamMemberSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    qrToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    qrEnabled: {
+      type: Boolean,
+      default: true,
+    },
     assignedRoles: [
       {
         type: mongoose.Schema.Types.ObjectId,

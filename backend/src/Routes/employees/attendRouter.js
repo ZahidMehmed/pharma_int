@@ -11,6 +11,7 @@ const {
   checkOut,
   updateAttendance,
   getEmployeeAttendanceReport,
+  scanEmployeeQR,
 } = require("../../Controllers/Employees/attendController");
 // employee: ["view", "add", "edit", "status"];
 // checkPermission("employee", "add"),
@@ -57,4 +58,5 @@ attendRouter.get(
   checkPermission("attendance", "edit"),
   getEmployeeAttendanceReport,
 );
+attendRouter.post("/qr/scan", scanEmployeeQR);
 module.exports = { attendRouter };

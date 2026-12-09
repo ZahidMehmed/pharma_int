@@ -2,7 +2,7 @@ const Attendance = require("../../ScheemaModals/Employees/attendanceModal");
 const Employee = require("../../ScheemaModals/Administrations/userModal");
 const mongoose = require("mongoose");
 const TIME_ZONE = "Asia/Karachi";
-
+const crypto = require("crypto");
 const getDateKey = (date = new Date()) => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
@@ -497,6 +497,210 @@ const checkOut = async (req, res) => {
   }
 };
 
+const scanEmployeeQR = async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (!token || typeof token !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Valid QR token is required",
+      });
+    }
+
+    const employee = await Employee.findOne({
+      qrToken: token,
+      qrEnabled: true,
+      status: "active",
+    }).populate("shift");
+
+    if (!employee) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or disabled QR code",
+      });
+    }
+
+    if (!employee.shift) {
+      return res.status(400).json({
+        success: false,
+        message: "No shift assigned to this employee",
+      });
+    }
+
+    const now = new Date();
+    const today = getDateKey(now);
+
+    const yesterdayDate = new Date(now);
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+
+    const yesterday = getDateKey(yesterdayDate);
+
+    let attendance = await Attendance.findOne({
+      employee: employee._id,
+      dateKey: { $in: [today, yesterday] },
+      checkIn: { $ne: null },
+      checkOut: null,
+      source: "qr",
+    }).sort({ dateKey: -1 });
+
+    if (attendance) {
+      const minimumCheckOutTime = new Date(
+        attendance.checkIn.getTime() + 2 * 60 * 1000,
+      );
+
+      if (now < minimumCheckOutTime) {
+        const remainingSeconds = Math.ceil((minimumCheckOutTime - now) / 1000);
+
+        return res.status(429).json({
+          success: false,
+          action: "wait",
+          remainingSeconds,
+          message: `Please wait ${remainingSeconds} seconds before check-out`,
+        });
+      }
+
+      const updatedAttendance = await Attendance.findOneAndUpdate(
+        {
+          _id: attendance._id,
+          source: "qr",
+          checkOut: null,
+        },
+        {
+          $set: {
+            checkOut: now,
+          },
+        },
+        {
+          new: true,
+        },
+      );
+
+      if (!updatedAttendance) {
+        return res.status(409).json({
+          success: false,
+          message: "Attendance already checked out",
+        });
+      }
+
+      const calculated = calculateAttendance(updatedAttendance);
+
+      updatedAttendance.workingMinutes = calculated.workingMinutes;
+      updatedAttendance.lateMinutes = calculated.lateMinutes;
+      updatedAttendance.isLate = calculated.isLate;
+      updatedAttendance.status = calculated.status;
+
+      await updatedAttendance.save();
+
+      return res.status(200).json({
+        success: true,
+        action: "checkout",
+        message: "Check-out marked successfully",
+        employee: {
+          name: employee.name,
+          employeeId: employee.employeeId,
+          designation: employee.designation,
+          profileImage: employee.profileImage,
+        },
+        attendance: updatedAttendance,
+      });
+    }
+
+    let existing = await Attendance.findOne({
+      employee: employee._id,
+      dateKey: today,
+    });
+
+    if (existing) {
+      if (
+        existing.checkIn ||
+        existing.checkOut ||
+        existing.manualStatus ||
+        ["leave", "holiday", "off-day"].includes(existing.status) ||
+        existing.source !== "system"
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Attendance already exists for today",
+        });
+      }
+
+      attendance = await Attendance.findOneAndUpdate(
+        {
+          _id: existing._id,
+          checkIn: null,
+          checkOut: null,
+          manualStatus: null,
+          source: "system",
+        },
+        {
+          $set: {
+            checkIn: now,
+            status: "pending",
+            source: "qr",
+            isManual: false,
+            lateReason: "",
+          },
+        },
+        {
+          new: true,
+        },
+      );
+
+      if (!attendance) {
+        return res.status(409).json({
+          success: false,
+          message: "Attendance already marked for today",
+        });
+      }
+    } else {
+      const { dutyStart, dutyEnd } = getDutyDates(today, employee.shift);
+
+      attendance = await Attendance.create({
+        employee: employee._id,
+        dateKey: today,
+        shift: employee.shift._id,
+        shiftSnapshot: getShiftSnapshot(employee.shift, dutyStart, dutyEnd),
+        dutyStart,
+        dutyEnd,
+        checkIn: now,
+        status: "pending",
+        source: "qr",
+        isManual: false,
+      });
+    }
+
+    const calculated = calculateAttendance(attendance);
+
+    attendance.lateMinutes = calculated.lateMinutes;
+    attendance.isLate = calculated.isLate;
+
+    await attendance.save();
+
+    return res.status(201).json({
+      success: true,
+      action: "checkin",
+      message: "Check-in marked successfully",
+      employee: {
+        name: employee.name,
+        employeeId: employee.employeeId,
+        designation: employee.designation,
+        profileImage: employee.profileImage,
+      },
+      attendance,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Attendance already marked for today",
+      });
+    }
+
+    return handleError(res, error);
+  }
+};
+
 const updateAttendance = async (req, res) => {
   try {
     const user = await Employee.findById(req.user._id).populate(
@@ -861,5 +1065,6 @@ module.exports = {
   getAttendanceById,
   checkIn,
   checkOut,
+  scanEmployeeQR,
   updateAttendance,
 };
