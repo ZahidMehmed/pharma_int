@@ -2,16 +2,18 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import api from "./services/api";
 
 export const scanEmployeeQR = createAsyncThunk(
-  "qrAttendance/scanEmployeeQR",
+  "qrAttendance/scan",
   async (token, { rejectWithValue }) => {
     try {
-      const response = await api.post("/attendances/qr/scan", { token });
-      return response.data;
+      const { data } = await api.post("/attendances/qr/scan", {
+        token,
+      });
+
+      return data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data || {
-          success: false,
-          message: error.message || "QR scan failed",
+          message: error.message || "Attendance request failed",
         },
       );
     }

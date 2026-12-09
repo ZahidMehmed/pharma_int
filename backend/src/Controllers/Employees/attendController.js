@@ -504,7 +504,7 @@ const scanEmployeeQR = async (req, res) => {
     if (!token || typeof token !== "string") {
       return res.status(400).json({
         success: false,
-        message: "Valid QR token is required",
+        message: "Please scan a valid employee QR code.",
       });
     }
 
@@ -517,14 +517,15 @@ const scanEmployeeQR = async (req, res) => {
     if (!employee) {
       return res.status(401).json({
         success: false,
-        message: "Invalid or disabled QR code",
+        message:
+          "Invalid or disabled QR code. Please contact the administrator.",
       });
     }
 
     if (!employee.shift) {
       return res.status(400).json({
         success: false,
-        message: "No shift assigned to this employee",
+        message: "No shift is assigned to this employee.",
       });
     }
 
@@ -536,14 +537,22 @@ const scanEmployeeQR = async (req, res) => {
 
     const yesterday = getDateKey(yesterdayDate);
 
+    const employeeInfo = {
+      name: employee.name,
+      employeeId: employee.employeeId,
+      designation: employee.designation,
+      profileImage: employee.profileImage,
+    };
+
     let attendance = await Attendance.findOne({
       employee: employee._id,
       dateKey: { $in: [today, yesterday] },
       checkIn: { $ne: null },
       checkOut: null,
-      source: "qr",
+      status: { $nin: ["leave", "holiday", "off-day", "absent"] },
     }).sort({ dateKey: -1 });
 
+    // CHECK-OUT
     if (attendance) {
       const minimumCheckOutTime = new Date(
         attendance.checkIn.getTime() + 2 * 60 * 1000,
@@ -552,18 +561,25 @@ const scanEmployeeQR = async (req, res) => {
       if (now < minimumCheckOutTime) {
         const remainingSeconds = Math.ceil((minimumCheckOutTime - now) / 1000);
 
+        const remainingMinutes = Math.floor(remainingSeconds / 60);
+        const seconds = remainingSeconds % 60;
+
+        const waitTime =
+          remainingMinutes > 0
+            ? `${remainingMinutes} minute(s) and ${seconds} second(s)`
+            : `${seconds} second(s)`;
+
         return res.status(429).json({
           success: false,
-          action: "wait",
+          action: "already_checked_in",
           remainingSeconds,
-          message: `Please wait ${remainingSeconds} seconds before check-out`,
+          message: `You have already checked in successfully. Please wait ${waitTime} before scanning your QR code for check-out.`,
         });
       }
 
       const updatedAttendance = await Attendance.findOneAndUpdate(
         {
           _id: attendance._id,
-          source: "qr",
           checkOut: null,
         },
         {
@@ -579,7 +595,8 @@ const scanEmployeeQR = async (req, res) => {
       if (!updatedAttendance) {
         return res.status(409).json({
           success: false,
-          message: "Attendance already checked out",
+          action: "already_checked_out",
+          message: "Your attendance check-out has already been completed.",
         });
       }
 
@@ -595,18 +612,15 @@ const scanEmployeeQR = async (req, res) => {
       return res.status(200).json({
         success: true,
         action: "checkout",
-        message: "Check-out marked successfully",
-        employee: {
-          name: employee.name,
-          employeeId: employee.employeeId,
-          designation: employee.designation,
-          profileImage: employee.profileImage,
-        },
+        message:
+          "Check-out successful! Your attendance has been completed for today.",
+        employee: employeeInfo,
         attendance: updatedAttendance,
       });
     }
 
-    let existing = await Attendance.findOne({
+    // CHECK-IN
+    const existing = await Attendance.findOne({
       employee: employee._id,
       dateKey: today,
     });
@@ -616,12 +630,13 @@ const scanEmployeeQR = async (req, res) => {
         existing.checkIn ||
         existing.checkOut ||
         existing.manualStatus ||
-        ["leave", "holiday", "off-day"].includes(existing.status) ||
+        ["leave", "holiday", "off-day", "absent"].includes(existing.status) ||
         existing.source !== "system"
       ) {
         return res.status(409).json({
           success: false,
-          message: "Attendance already exists for today",
+          action: "already_marked",
+          message: "Your attendance has already been recorded for today.",
         });
       }
 
@@ -650,7 +665,8 @@ const scanEmployeeQR = async (req, res) => {
       if (!attendance) {
         return res.status(409).json({
           success: false,
-          message: "Attendance already marked for today",
+          action: "already_marked",
+          message: "Your attendance has already been recorded for today.",
         });
       }
     } else {
@@ -680,20 +696,16 @@ const scanEmployeeQR = async (req, res) => {
     return res.status(201).json({
       success: true,
       action: "checkin",
-      message: "Check-in marked successfully",
-      employee: {
-        name: employee.name,
-        employeeId: employee.employeeId,
-        designation: employee.designation,
-        profileImage: employee.profileImage,
-      },
+      message: "Check-in successful! Your attendance has been recorded.",
+      employee: employeeInfo,
       attendance,
     });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "Attendance already marked for today",
+        action: "already_marked",
+        message: "Your attendance has already been recorded for today.",
       });
     }
 

@@ -41,11 +41,15 @@ export default function EmployeeQRModal({ open, onClose, employee }) {
         }
 
         const image = await QRCode.toDataURL(data.qrToken, {
-          width: 350,
-          margin: 2,
+          type: "image/png",
+          width: 3000,
+          margin: 4,
           errorCorrectionLevel: "H",
+          rendererOpts: {
+            quality: 1,
+          },
           color: {
-            dark: "#15803D",
+            dark: "#000000",
             light: "#FFFFFF",
           },
         });
@@ -71,16 +75,16 @@ export default function EmployeeQRModal({ open, onClose, employee }) {
   }, [open, employee?._id, dispatch]);
 
   if (!open) return null;
-
   const downloadQR = () => {
     if (!qrImage) return;
 
     const link = document.createElement("a");
     link.href = qrImage;
-    link.download = `${employeeData?.employeeId || "employee"}-QR.png`;
+    link.download = `${employeeData?.employeeId || "employee"}-QR-HD.png`;
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
   };
-
   const currentEmployee = employeeData || employee;
 
   return (
@@ -197,7 +201,8 @@ export default function EmployeeQRModal({ open, onClose, employee }) {
                   <img
                     src={qrImage}
                     alt="Employee attendance QR code"
-                    className="h-52 w-52 max-w-full rounded-xl object-contain"
+                    className="h-52 w-52 max-w-full object-contain"
+                    draggable={false}
                   />
                   {/* Gentle scan line animation */}
                   <div className="pointer-events-none absolute inset-x-2.5 top-2.5 h-0.5 rounded-full bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-60 animate-pulse" />
