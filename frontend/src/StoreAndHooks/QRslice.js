@@ -5,7 +5,7 @@ export const scanEmployeeQR = createAsyncThunk(
   "qrAttendance/scanEmployeeQR",
   async (token, { rejectWithValue }) => {
     try {
-      const response = await api.post("/attendance/qr/scan", { token });
+      const response = await api.post("/attendances/qr/scan", { token });
       return response.data;
     } catch (error) {
       return rejectWithValue(
