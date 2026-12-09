@@ -9,6 +9,7 @@ import {
   XCircle,
   Clock3,
   UserRound,
+  SwitchCamera,
 } from "lucide-react";
 import {
   scanEmployeeQR,
@@ -20,11 +21,14 @@ export default function QRScanner() {
   const dispatch = useDispatch();
   const scannerRef = useRef(null);
   const processingRef = useRef(false);
-  const cameraIdRef = useRef(null);
+  const mountedRef = useRef(false);
 
-  const [cameraLoading, setCameraLoading] = useState(true);
+  const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [cameraRunning, setCameraRunning] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState("environment");
+  const [cameraList, setCameraList] = useState([]);
+  const [selectedCamera, setSelectedCamera] = useState("");
 
   const {
     loading,
@@ -57,113 +61,149 @@ export default function QRScanner() {
     [dispatch],
   );
 
-  const startScanner = useCallback(async () => {
+  const stopScanner = async () => {
     const scanner = scannerRef.current;
-    const cameraId = cameraIdRef.current;
 
-    if (!scanner || !cameraId || scanner.isScanning) return;
-
-    try {
-      setCameraError("");
-      setCameraLoading(true);
-
-      await scanner.start(
-        cameraId,
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          aspectRatio: 1,
-        },
-        handleDecoded,
-        () => {},
-      );
-
-      setCameraRunning(true);
-    } catch (err) {
-      console.error("Camera error:", err);
-      setCameraError(
-        err?.message ||
-          "Camera start nahi ho saka. Camera permission allow karein.",
-      );
-    } finally {
-      setCameraLoading(false);
-    }
-  }, [handleDecoded]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    dispatch(clearQRAttendance());
-
-    const initializeScanner = async () => {
+    if (scanner?.isScanning) {
       try {
-        setCameraLoading(true);
+        await scanner.stop();
+      } catch (err) {
+        console.error("Camera stop error:", err);
+      }
+    }
+
+    setCameraRunning(false);
+  };
+
+  const startScanner = useCallback(
+    async (cameraConfig = cameraFacing) => {
+      if (cameraLoading || loading) return;
+
+      try {
         setCameraError("");
+        setCameraLoading(true);
+        setCameraRunning(false);
 
-        const cameras = await Html5Qrcode.getCameras();
+        const scanner = scannerRef.current;
 
-        if (!cameras?.length) {
-          throw new Error("Koi camera device nahi mila.");
+        if (!scanner) {
+          throw new Error("Scanner initialize nahi hua. Page refresh karein.");
         }
 
-        const selectedCamera =
-          cameras.find((camera) =>
-            /back|rear|environment/i.test(camera.label),
-          ) || cameras[0];
-
-        if (cancelled) return;
-
-        cameraIdRef.current = selectedCamera.id;
-
-        const scanner = new Html5Qrcode("employee-qr-reader");
-        scannerRef.current = scanner;
+        if (scanner.isScanning) {
+          await scanner.stop();
+        }
 
         await scanner.start(
-          selectedCamera.id,
+          cameraConfig,
           {
             fps: 10,
-            qrbox: { width: 250, height: 250 },
+            qrbox: (viewWidth, viewHeight) => {
+              const size = Math.min(viewWidth, viewHeight, 260);
+              return {
+                width: size,
+                height: size,
+              };
+            },
             aspectRatio: 1,
+            disableFlip: false,
           },
           handleDecoded,
           () => {},
         );
 
-        if (cancelled) {
+        setCameraFacing(cameraConfig);
+        setCameraRunning(true);
+      } catch (err) {
+        console.error("Camera start error:", err);
+
+        setCameraError(
+          err?.message ||
+            "Camera access nahi mil saka. Browser settings mein camera permission allow karein.",
+        );
+      } finally {
+        setCameraLoading(false);
+      }
+    },
+    [cameraFacing, cameraLoading, loading, handleDecoded],
+  );
+
+  const switchCamera = async () => {
+    const nextCamera = cameraFacing === "environment" ? "user" : "environment";
+
+    await startScanner(nextCamera);
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    dispatch(clearQRAttendance());
+
+    const scanner = new Html5Qrcode("employee-qr-reader", {
+      verbose: false,
+    });
+
+    scannerRef.current = scanner;
+
+    const initialize = async () => {
+      try {
+        setCameraLoading(true);
+        setCameraError("");
+
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1,
+            disableFlip: false,
+          },
+          handleDecoded,
+          () => {},
+        );
+
+        if (!mountedRef.current) {
           if (scanner.isScanning) await scanner.stop();
-          await scanner.clear();
           return;
         }
 
+        setCameraFacing("environment");
         setCameraRunning(true);
+
+        const cameras = await Html5Qrcode.getCameras();
+
+        if (mountedRef.current && cameras?.length) {
+          setCameraList(cameras);
+        }
       } catch (err) {
         console.error("Camera initialization error:", err);
-        if (!cancelled) {
+
+        if (mountedRef.current) {
           setCameraError(
             err?.message ||
-              "Camera access nahi mil saka. Permission check karein.",
+              "Mobile camera open nahi ho saka. Camera permission allow karein.",
           );
         }
       } finally {
-        if (!cancelled) setCameraLoading(false);
+        if (mountedRef.current) {
+          setCameraLoading(false);
+        }
       }
     };
 
-    initializeScanner();
+    initialize();
 
     return () => {
-      cancelled = true;
-
-      const scanner = scannerRef.current;
+      mountedRef.current = false;
 
       const cleanup = async () => {
-        if (!scanner) return;
-
         try {
-          if (scanner.isScanning) await scanner.stop();
+          if (scanner.isScanning) {
+            await scanner.stop();
+          }
+
           await scanner.clear();
         } catch (err) {
-          console.error("Camera cleanup error:", err);
+          console.error("Scanner cleanup error:", err);
         }
 
         if (scannerRef.current === scanner) {
@@ -178,7 +218,40 @@ export default function QRScanner() {
   const handleScanAgain = async () => {
     processingRef.current = false;
     dispatch(clearQRAttendance());
-    await startScanner();
+    await startScanner(cameraFacing);
+  };
+
+  const handleSelectCamera = async (cameraId) => {
+    setSelectedCamera(cameraId);
+
+    try {
+      setCameraLoading(true);
+      setCameraError("");
+
+      const scanner = scannerRef.current;
+
+      if (scanner?.isScanning) {
+        await scanner.stop();
+      }
+
+      await scanner.start(
+        cameraId,
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1,
+          disableFlip: false,
+        },
+        handleDecoded,
+        () => {},
+      );
+
+      setCameraRunning(true);
+    } catch (err) {
+      setCameraError(err?.message || "Selected camera start nahi ho saka.");
+    } finally {
+      setCameraLoading(false);
+    }
   };
 
   return (
@@ -190,7 +263,7 @@ export default function QRScanner() {
         }
         #employee-qr-reader video {
           width: 100% !important;
-          height: 340px !important;
+          height: 380px !important;
           object-fit: cover !important;
           border-radius: 12px;
         }
@@ -207,6 +280,9 @@ export default function QRScanner() {
           border-radius: 8px;
           margin: 5px;
         }
+        #employee-qr-reader__header_message {
+          color: white;
+        }
       `}</style>
 
       <div className="flex items-center gap-3">
@@ -218,7 +294,7 @@ export default function QRScanner() {
             QR Attendance Scanner
           </h1>
           <p className="text-xs text-slate-500">
-            Scan employee QR code to mark attendance
+            Mobile camera se employee attendance mark karein
           </p>
         </div>
       </div>
@@ -227,7 +303,7 @@ export default function QRScanner() {
         <div className="border-b border-emerald-100 bg-[#ECFDF5] px-5 py-4">
           <div className="flex items-center gap-2">
             <Camera size={19} className="text-emerald-700" />
-            <h2 className="font-bold text-slate-800">Camera Scanner</h2>
+            <h2 className="font-bold text-slate-800">Mobile Camera Scanner</h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Employee ka QR code camera ke saamne rakhein
@@ -235,18 +311,18 @@ export default function QRScanner() {
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="min-h-[320px] overflow-hidden rounded-xl border border-emerald-100 bg-slate-900 p-2">
+          <div className="overflow-hidden rounded-xl border border-emerald-100 bg-slate-900 p-2">
             <div id="employee-qr-reader" className="w-full" />
           </div>
 
           {cameraLoading && (
             <p className="mt-3 text-center text-sm text-slate-500">
-              Camera starting...
+              Mobile camera starting...
             </p>
           )}
 
           {cameraError && (
-            <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-center text-sm text-rose-600">
+            <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-600">
               {cameraError}
             </div>
           )}
@@ -254,9 +330,36 @@ export default function QRScanner() {
           {cameraRunning && !loading && (
             <p className="mt-3 flex items-center justify-center gap-2 text-xs font-medium text-emerald-700">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-              Camera is ready for scanning
+              Back camera active - Ready to scan
             </p>
           )}
+
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={switchCamera}
+              disabled={cameraLoading || loading}
+              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 disabled:opacity-50"
+            >
+              <SwitchCamera size={17} />
+              Switch Camera
+            </button>
+
+            {cameraList.length > 1 && (
+              <select
+                value={selectedCamera}
+                onChange={(e) => handleSelectCamera(e.target.value)}
+                className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm text-slate-700"
+              >
+                <option value="">Select Camera</option>
+                {cameraList.map((camera) => (
+                  <option key={camera.id} value={camera.id}>
+                    {camera.label || "Camera"}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
           {loading && (
             <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
