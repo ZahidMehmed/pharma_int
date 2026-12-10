@@ -708,7 +708,7 @@ export default function QRScanner() {
                     : "Check-in Successful!"
                   : isWait
                     ? "Already Checked In"
-                    : "Attendance Not Completed"}
+                    : "Attendance  Completed"}
               </h2>
 
               <p className="mt-0.5 text-[11px] leading-4 text-slate-600">
