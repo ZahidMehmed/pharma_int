@@ -36,6 +36,8 @@ app.use(async (req, res, next) => {
   }
 });
 
+const startAttendanceCron = require("./src/MiddleWares/cronJobs");
+startAttendanceCron();
 // Import routes
 const { customerRouter } = require("./src/Routes/customerRoute");
 app.use("/customers", customerRouter);

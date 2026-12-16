@@ -7,8 +7,8 @@ const { dateFilter } = require("../../MiddleWares/dateFilter");
 const {
   getAllAttendances,
   getAttendanceById,
-  checkIn,
-  checkOut,
+  // checkIn,
+  // checkOut,
   updateAttendance,
   getEmployeeAttendanceReport,
   scanEmployeeQR,
@@ -29,18 +29,18 @@ attendRouter.get(
   checkPermission("attendance", "view"),
   getAttendanceById,
 );
-attendRouter.post(
-  "/check-in",
-  protect,
-  checkPermission("attendance", "add"),
-  checkIn,
-);
-attendRouter.post(
-  "/check-out",
-  protect,
-  checkPermission("attendance", "add"),
-  checkOut,
-);
+// attendRouter.post(
+//   "/check-in",
+//   protect,
+//   checkPermission("attendance", "add"),
+//   checkIn,
+// );
+// attendRouter.post(
+//   "/check-out",
+//   protect,
+//   checkPermission("attendance", "add"),
+//   checkOut,
+// );
 attendRouter.put(
   "/:id",
   protect,

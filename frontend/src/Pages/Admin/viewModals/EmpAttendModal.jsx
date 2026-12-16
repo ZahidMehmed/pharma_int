@@ -7,13 +7,9 @@ import {
   LogIn,
   LogOut,
   RefreshCw,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   UserCheck,
   Briefcase,
-  Timer,
-  FileText,
   Sparkles,
   ChevronLeft,
   ChevronRight,
@@ -23,9 +19,6 @@ import {
   getAttendances,
   getAttendanceById,
   getEmployeeAttendanceReport,
-  checkIn,
-  checkOut,
-  clearAttendanceMessages,
   clearSelectedAttendance,
 } from "../../../StoreAndHooks/slices/EmpAndAttend/attendSlice";
 
@@ -98,18 +91,10 @@ export default function EmployeeAttendanceModal({
 }) {
   const dispatch = useDispatch();
 
-  const {
-    attendances = [],
-    attendance,
-    actionLoading,
-    reportLoading,
-    employeeAttendanceReport,
-    error,
-    success,
-  } = useSelector((state) => state.attendance);
+  const { attendance, reportLoading, employeeAttendanceReport } = useSelector(
+    (state) => state.attendance,
+  );
 
-  const [lateReason, setLateReason] = useState("");
-  const [notes, setNotes] = useState("");
   const [page, setPage] = useState(1);
   const [selectedPeriod, setSelectedPeriod] = useState(
     defaultPeriod || "last-30-days",
@@ -125,9 +110,6 @@ export default function EmployeeAttendanceModal({
     String(getEmployeeId(attendance)) === String(employeeId)
       ? attendance
       : null;
-
-  const hasCheckedIn = Boolean(todayAttendance?.checkIn);
-  const hasCheckedOut = Boolean(todayAttendance?.checkOut);
 
   const historyRecords = employeeAttendanceReport?.attendances || [];
 
@@ -189,11 +171,8 @@ export default function EmployeeAttendanceModal({
     if (!isOpen || !employeeId) return;
 
     setPage(1);
-    setLateReason("");
-    setNotes("");
     setSelectedPeriod(defaultPeriod || "last-30-days");
 
-    dispatch(clearAttendanceMessages());
     dispatch(clearSelectedAttendance());
   }, [isOpen, employeeId, dispatch, defaultPeriod]);
 
@@ -211,41 +190,6 @@ export default function EmployeeAttendanceModal({
 
   if (!isOpen || !employee) return null;
 
-  const handleCheckIn = async () => {
-    if (actionLoading || hasCheckedIn) return;
-
-    const result = await dispatch(
-      checkIn({
-        employeeId,
-        lateReason,
-        notes,
-      }),
-    );
-
-    if (checkIn.fulfilled.match(result)) {
-      setLateReason("");
-      setNotes("");
-
-      await fetchTodayAttendance();
-      fetchHistory(page, selectedPeriod);
-    }
-  };
-
-  const handleCheckOut = async () => {
-    if (actionLoading || !hasCheckedIn || hasCheckedOut) return;
-
-    const result = await dispatch(
-      checkOut({
-        employeeId,
-      }),
-    );
-
-    if (checkOut.fulfilled.match(result)) {
-      await fetchTodayAttendance();
-      fetchHistory(page, selectedPeriod);
-    }
-  };
-
   const handlePeriodChange = (value) => {
     setSelectedPeriod(value);
     setPage(1);
@@ -255,9 +199,6 @@ export default function EmployeeAttendanceModal({
     fetchTodayAttendance();
     fetchHistory(page, selectedPeriod);
   };
-
-  const inputClass =
-    "w-full rounded-xl border border-emerald-200/80 bg-emerald-50/30 py-2.5 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15 disabled:bg-slate-100";
 
   const statCards = [
     {
@@ -398,10 +339,10 @@ export default function EmployeeAttendanceModal({
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    hasCheckedIn ? "animate-pulse bg-green-600" : "bg-amber-500"
+                    todayAttendance ? "bg-green-600" : "bg-amber-500"
                   }`}
                 />
-                {todayAttendance?.status?.replace("-", " ") || "Not Checked In"}
+                {todayAttendance?.status?.replace("-", " ") || "No Record"}
               </span>
             </div>
 
@@ -441,104 +382,14 @@ export default function EmployeeAttendanceModal({
                 </div>
 
                 <p className="mt-1.5 text-base font-bold capitalize text-emerald-700">
-                  {hasCheckedOut
+                  {todayAttendance?.checkOut
                     ? "Completed"
-                    : hasCheckedIn
+                    : todayAttendance?.checkIn
                       ? "On Duty"
-                      : "Not Checked In"}
+                      : "No Record"}
                 </p>
               </div>
             </div>
-
-            {!hasCheckedIn && (
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="relative">
-                  <Timer className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-emerald-600" />
-
-                  <input
-                    value={lateReason}
-                    onChange={(e) => setLateReason(e.target.value)}
-                    placeholder="Late reason (optional)"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="relative">
-                  <FileText className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-emerald-600" />
-
-                  <input
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Shift notes (optional)"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100/80 pt-3.5">
-              <div className="flex flex-wrap items-center gap-3">
-                {!hasCheckedIn ? (
-                  <button
-                    onClick={handleCheckIn}
-                    disabled={actionLoading || employee.status !== "active"}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-600 via-emerald-600 to-green-500 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-green-700 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {actionLoading ? (
-                      <Loader2 size={15} className="animate-spin" />
-                    ) : (
-                      <LogIn size={15} />
-                    )}
-                    {actionLoading ? "Processing..." : "Check In Now"}
-                  </button>
-                ) : !hasCheckedOut ? (
-                  <button
-                    onClick={handleCheckOut}
-                    disabled={actionLoading}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-rose-700 hover:to-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {actionLoading ? (
-                      <Loader2 size={15} className="animate-spin" />
-                    ) : (
-                      <LogOut size={15} />
-                    )}
-                    {actionLoading ? "Processing..." : "Check Out Now"}
-                  </button>
-                ) : (
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800">
-                    <CheckCircle2 size={16} className="text-green-600" />
-                    Today's attendance is completed.
-                  </div>
-                )}
-              </div>
-
-              {employee.status !== "active" && (
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-600">
-                  <AlertCircle size={13} />
-                  Inactive employees cannot check in.
-                </span>
-              )}
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
-              >
-                <AlertCircle size={15} className="shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {success && (
-              <div
-                role="status"
-                className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800"
-              >
-                <CheckCircle2 size={15} className="shrink-0" />
-                <span>{success}</span>
-              </div>
-            )}
           </div>
 
           {/* Attendance History */}

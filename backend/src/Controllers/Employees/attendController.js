@@ -323,180 +323,6 @@ const getAttendanceById = async (req, res) => {
   }
 };
 
-const checkIn = async (req, res) => {
-  try {
-    if (!req.user?._id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized user",
-      });
-    }
-
-    const requestedEmployeeId = req.body.employeeId || req.user._id;
-
-    if (requestedEmployeeId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        success: false,
-        message: "Access denied. You can only check-in your own attendance.",
-      });
-    }
-
-    const employee = await Employee.findOne({
-      _id: req.user._id,
-      status: "active",
-    }).populate("shift");
-
-    if (!employee) {
-      return res.status(404).json({
-        success: false,
-        message: "Active employee not found",
-      });
-    }
-
-    if (!employee.shift) {
-      return res.status(400).json({
-        success: false,
-        message: "No shift assigned to this employee",
-      });
-    }
-
-    const now = new Date();
-    const dateKey = getDateKey(now);
-
-    const existing = await Attendance.findOne({
-      employee: employee._id,
-      dateKey,
-    });
-
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "Attendance already marked for today",
-      });
-    }
-
-    const { dutyStart, dutyEnd } = getDutyDates(dateKey, employee.shift);
-
-    const attendance = await Attendance.create({
-      employee: employee._id,
-      dateKey,
-      shift: employee.shift._id,
-      shiftSnapshot: getShiftSnapshot(employee.shift, dutyStart, dutyEnd),
-      dutyStart,
-      dutyEnd,
-      checkIn: now,
-      lateReason: req.body.lateReason || "",
-      notes: req.body.notes || "",
-      status: "pending",
-      source: "employee",
-      isManual: false,
-    });
-
-    const calculated = calculateAttendance(attendance);
-
-    attendance.lateMinutes = calculated.lateMinutes;
-    attendance.isLate = calculated.isLate;
-
-    await attendance.save();
-
-    return res.status(201).json({
-      success: true,
-      message: "Check-in marked successfully",
-      attendance,
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: "Attendance already marked for today",
-      });
-    }
-
-    return handleError(res, error);
-  }
-};
-
-const checkOut = async (req, res) => {
-  try {
-    if (!req.user?._id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized user",
-      });
-    }
-
-    const requestedEmployeeId = req.body.employeeId || req.user._id;
-
-    if (requestedEmployeeId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        success: false,
-        message: "Access denied. You can only check-out your own attendance.",
-      });
-    }
-
-    const employee = await Employee.findOne({
-      _id: req.user._id,
-      status: "active",
-    });
-
-    if (!employee) {
-      return res.status(404).json({
-        success: false,
-        message: "Active employee not found",
-      });
-    }
-
-    const today = getDateKey();
-
-    const yesterdayDate = new Date();
-    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-
-    const yesterday = getDateKey(yesterdayDate);
-
-    const attendance = await Attendance.findOne({
-      employee: employee._id,
-      dateKey: { $in: [today, yesterday] },
-      checkIn: { $ne: null },
-      checkOut: null,
-    }).sort({ dateKey: -1 });
-
-    if (!attendance) {
-      return res.status(404).json({
-        success: false,
-        message: "Pending check-in record not found",
-      });
-    }
-
-    const now = new Date();
-
-    if (now <= attendance.checkIn) {
-      return res.status(400).json({
-        success: false,
-        message: "Check-out time must be after check-in time",
-      });
-    }
-
-    attendance.checkOut = now;
-
-    const calculated = calculateAttendance(attendance);
-
-    attendance.workingMinutes = calculated.workingMinutes;
-    attendance.lateMinutes = calculated.lateMinutes;
-    attendance.isLate = calculated.isLate;
-    attendance.status = calculated.status;
-
-    await attendance.save();
-
-    return res.status(200).json({
-      success: true,
-      message: "Check-out marked successfully",
-      attendance,
-    });
-  } catch (error) {
-    return handleError(res, error);
-  }
-};
-
 const scanEmployeeQR = async (req, res) => {
   try {
     const { token } = req.body;
@@ -1075,8 +901,182 @@ module.exports = {
   getEmployeeAttendanceReport,
   getAllAttendances,
   getAttendanceById,
-  checkIn,
-  checkOut,
+  // checkIn,
+  // checkOut,
   scanEmployeeQR,
   updateAttendance,
+};
+
+const checkIn = async (req, res) => {
+  try {
+    if (!req.user?._id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    const requestedEmployeeId = req.body.employeeId || req.user._id;
+
+    if (requestedEmployeeId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You can only check-in your own attendance.",
+      });
+    }
+
+    const employee = await Employee.findOne({
+      _id: req.user._id,
+      status: "active",
+    }).populate("shift");
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Active employee not found",
+      });
+    }
+
+    if (!employee.shift) {
+      return res.status(400).json({
+        success: false,
+        message: "No shift assigned to this employee",
+      });
+    }
+
+    const now = new Date();
+    const dateKey = getDateKey(now);
+
+    const existing = await Attendance.findOne({
+      employee: employee._id,
+      dateKey,
+    });
+
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: "Attendance already marked for today",
+      });
+    }
+
+    const { dutyStart, dutyEnd } = getDutyDates(dateKey, employee.shift);
+
+    const attendance = await Attendance.create({
+      employee: employee._id,
+      dateKey,
+      shift: employee.shift._id,
+      shiftSnapshot: getShiftSnapshot(employee.shift, dutyStart, dutyEnd),
+      dutyStart,
+      dutyEnd,
+      checkIn: now,
+      lateReason: req.body.lateReason || "",
+      notes: req.body.notes || "",
+      status: "pending",
+      source: "employee",
+      isManual: false,
+    });
+
+    const calculated = calculateAttendance(attendance);
+
+    attendance.lateMinutes = calculated.lateMinutes;
+    attendance.isLate = calculated.isLate;
+
+    await attendance.save();
+
+    return res.status(201).json({
+      success: true,
+      message: "Check-in marked successfully",
+      attendance,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Attendance already marked for today",
+      });
+    }
+
+    return handleError(res, error);
+  }
+};
+
+const checkOut = async (req, res) => {
+  try {
+    if (!req.user?._id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    const requestedEmployeeId = req.body.employeeId || req.user._id;
+
+    if (requestedEmployeeId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You can only check-out your own attendance.",
+      });
+    }
+
+    const employee = await Employee.findOne({
+      _id: req.user._id,
+      status: "active",
+    });
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Active employee not found",
+      });
+    }
+
+    const today = getDateKey();
+
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+
+    const yesterday = getDateKey(yesterdayDate);
+
+    const attendance = await Attendance.findOne({
+      employee: employee._id,
+      dateKey: { $in: [today, yesterday] },
+      checkIn: { $ne: null },
+      checkOut: null,
+    }).sort({ dateKey: -1 });
+
+    if (!attendance) {
+      return res.status(404).json({
+        success: false,
+        message: "Pending check-in record not found",
+      });
+    }
+
+    const now = new Date();
+
+    if (now <= attendance.checkIn) {
+      return res.status(400).json({
+        success: false,
+        message: "Check-out time must be after check-in time",
+      });
+    }
+
+    attendance.checkOut = now;
+
+    const calculated = calculateAttendance(attendance);
+
+    attendance.workingMinutes = calculated.workingMinutes;
+    attendance.lateMinutes = calculated.lateMinutes;
+    attendance.isLate = calculated.isLate;
+    attendance.status = calculated.status;
+
+    await attendance.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Check-out marked successfully",
+      attendance,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
 };

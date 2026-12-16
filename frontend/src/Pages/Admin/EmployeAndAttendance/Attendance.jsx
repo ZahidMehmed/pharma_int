@@ -336,36 +336,26 @@ export default function AttendanceList() {
 
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        {item.status === "not-marked" ? (
+                        <>
                           <button
                             onClick={() => openEmployee(item.employee)}
-                            title="Check in employee"
-                            className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                            title="Employee history"
+                            className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
                           >
-                            <LogIn size={15} />
-                            Check In
+                            <Eye size={16} />
                           </button>
-                        ) : (
-                          <>
-                            <button
-                              onClick={() => openEmployee(item.employee)}
-                              title="Employee history"
-                              className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                            >
-                              <Eye size={16} />
-                            </button>
-                            <button
-                              onClick={() => {
-                                setSelectedAttendance(item);
-                                setShowEdit(true);
-                              }}
-                              title="Edit attendance"
-                              className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50"
-                            >
-                              <Pencil size={16} />
-                            </button>
-                          </>
-                        )}
+                          <button
+                            onClick={() => {
+                              setSelectedAttendance(item);
+                              setShowEdit(true);
+                            }}
+                            title="Edit attendance"
+                            className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                        </>
+                        ,
                       </div>
                     </td>
                   </tr>
